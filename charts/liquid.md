@@ -20,7 +20,7 @@
 - `data` 使用**单个数值**，不是长表数组，也不需要 `encode`
 - 数值范围为 **0～1**：72% 应传 `0.72`，不能传 `72` 或 `'72%'`
 - 百分比数据先除以 100，例如 `const rate = percent / 100`
-- `0` 和 `1` 是有效边界，分别表示 0% 和 100%
+- `1` 表示 100%，可直接传入；`0` 是特殊边界——在 G2 5.4.8 中裸数值 `0` 会渲染成 NaN %，需改用 `{ type: 'inline', value: 0 }`（已实测正确显示零液位与 0%）
 - 传入前检查空值、`NaN` 和无穷值；越界值应按业务规则拒绝或显式裁剪，不要依赖绘图库兜底
 - 一个水波图表达一个比例；多类别数据不要直接传入数组
 
@@ -65,6 +65,11 @@ chart.render();
 | 矩形水波图 | `style.shape: 'rect'`，适合容器或容量类指标 | [custom-style.ts](../examples/liquid/custom-style.ts) |
 | 品牌配色与背景 | `style.fill` / `fillOpacity` / `backgroundFill` | [custom-style.ts](../examples/liquid/custom-style.ts) |
 | 自定义中心文字 | `style.textText` 配合 `textFontSize` / `textFill` | [custom-style.ts](../examples/liquid/custom-style.ts) |
+| 动态进度与阈值告警 | `setInterval` + `chart.options` 切换进度，阈值以下切告警色 | [dynamic-threshold.ts](../examples/liquid/dynamic-threshold.ts) |
+| 0% 边界写法 | `{ type: 'inline', value: 0 }`（裸 `0` 在 G2 5.4.8 渲染成 NaN %） | [dynamic-threshold.ts](../examples/liquid/dynamic-threshold.ts) |
+| 渐变填充 | `style.fill: 'linear-gradient(90deg, #2589a4 0%, #1890ff 100%)'` | [gradient-shapes.ts](../examples/liquid/gradient-shapes.ts) |
+| 自定义轮廓（回调） | `style.shape: (x, y, r, w, h) => path` | [gradient-shapes.ts](../examples/liquid/gradient-shapes.ts) |
+| 别针形状 | `style.shape: 'pin'` | [builtin-shapes.ts](../examples/liquid/builtin-shapes.ts) |
 
 `style.shape` 支持 `'circle'`、`'rect'`、`'diamond'`、`'triangle'` 和 `'pin'`。更改外形只改变轮廓，数据仍是一个 0～1 的比例。
 
@@ -80,8 +85,11 @@ chart.render();
 | 中心文字内容 | `style: { textText: '68.0%' }` | 根据原始比例生成字符串，覆盖默认文字 |
 | 中心文字样式 | `style: { textFontSize: 28, textFontWeight: 'bold', textFill: '#237804' }` | 文字配置使用 `text` 前缀 |
 | 关闭多余组件 | `axis: false, legend: false, tooltip: false` | 单值进度图通常不需要这些组件 |
+| 渐变液位 | `style: { fill: 'linear-gradient(90deg, #2589a4 0%, #1890ff 100%)' }` | 渐变色字符串与 G2 v5 其他 mark 通用 |
 
 中心文字使用扁平的 `text*` 键。`textText` 是文字内容，不是接收原始比例的格式化函数；需要保留小数时，用同一个比例值预先拼接字符串，确保数值和液位一致。
+
+布局约定：仓库示例统一使用 `autoFit: true` 让图表适应容器；固定 `width` / `height` 并手动调整 `padding` 属于布局层面的选择，仅在需要精确控制画布尺寸时使用，不视为易错点。
 
 ## 易错点（v4 → v5）
 
@@ -94,7 +102,7 @@ chart.render();
 | `style: { text: { style: { fontSize: 28 } } }` | 使用 `style.textFontSize`、`style.textFill` 等扁平前缀键 |
 | 在 `textText` 回调里把参数当成原始比例 | 从原始比例直接生成 `textText` 字符串，避免重复缩放或读错参数 |
 | `new Liquid('container', { percent: 0.72 })`（G2Plot v2） | `new Chart({ container, autoFit: true })` + `chart.options({ type: 'liquid', data: 0.72 })` |
-| 固定 `width` / `height` 或手动调整 `padding` | 使用 `autoFit: true`，让图表适应容器 |
+| 直接传数值 `0` 表示 0% | G2 5.4.8 下裸 `0` 渲染成 NaN %，改用 `data: { type: 'inline', value: 0 }` |
 
 更多对照见 [v4-to-v5-migration.md](../references/v4-to-v5-migration.md)。
 
@@ -104,6 +112,9 @@ chart.render();
 |---|---|---|
 | [basic.ts](../examples/liquid/basic.ts) | 单个 KPI 的季度目标完成进度 | `type: 'liquid'`、单个 0～1 数值、`outline*`、`waveLength` |
 | [custom-style.ts](../examples/liquid/custom-style.ts) | 存储资源使用率，匹配品牌配色与文字精度 | `shape: 'rect'`、`fill` / `backgroundFill` / `outline*` / `wave*`、`text*` |
+| [dynamic-threshold.ts](../examples/liquid/dynamic-threshold.ts) | 进度轮询低于阈值时告警配色，覆盖 0% 起始边界 | `setInterval` + `chart.options`、阈值切 `fill`、`{ type: 'inline', value: 0 }` |
+| [gradient-shapes.ts](../examples/liquid/gradient-shapes.ts) | 仪表盘品牌视觉，渐变液位与五角星轮廓 | `fill: 'linear-gradient(...)'`、`shape: (x, y, r) => path` |
+| [builtin-shapes.ts](../examples/liquid/builtin-shapes.ts) | 地图标注风格的覆盖指标 | `shape: 'pin'` |
 
 自定义样式水波图完整代码：
 

@@ -78,6 +78,7 @@ chart.render();
 |---|---|---|
 | 双组镜像 | 每类两条数据，左侧布局值取负，右侧取正 | [basic.ts](../examples/bidirectional-bar/basic.ts) |
 | 分层镜像堆叠 | 用 `stackY` 将正负方向分别堆叠，域按各侧堆叠合计计算 | [stacked.ts](../examples/bidirectional-bar/stacked.ts) |
+| 数值标签与边界值 | 条形标注原始非负值；真实零标 0、缺测不画并以 No data 注明、全零保留结构 | [labels-zeros.ts](../examples/bidirectional-bar/labels-zeros.ts) |
 
 问卷示例不绘制中立项，仍保留「全量答卷」作为分母，因此可见堆叠的两侧合计可能不到 100%，没有对显示项二次归一化
 
@@ -160,5 +161,6 @@ chart.render();
 |---|---|---|
 | [basic.ts](../examples/bidirectional-bar/basic.ts) | 五类工单的白班、晚班对照 | `interval` + `transpose` + 共同对称域 + 原始值提示 |
 | [stacked.ts](../examples/bidirectional-bar/stacked.ts) | 三题课程问卷的赞同、不赞同方向对照 | `stackY` + 按侧合计定域 + 全部答卷分母 |
+| [labels-zeros.ts](../examples/bidirectional-bar/labels-zeros.ts) | 五类值班响应时长，含真实零、单侧缺测与全零 | interval labels 原始值标注 + 缺测占位不补零 + 全零对称兜底 |
 
 参考：[G2 官方 Bi-directional Bar](https://g2.antv.antgroup.com/en/charts/bi-directional-bar/)

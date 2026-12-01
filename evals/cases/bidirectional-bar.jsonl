@@ -10,3 +10,5 @@
 {"id": "bidirectional-bar-incommensurate", "prompt": "想把每站成本金额和完成率放到左右两侧，好比较条长度", "groundTruth": "指出单位不同，不能用同一镜像数轴比较原始长度；优先并列小图；若进行标准化需说明定义"}
 {"id": "bidirectional-bar-three-groups", "prompt": "每个渠道有三个方案的同口径转化率，需要直接比较三个方案而非两边", "groundTruth": "选择分组条形图，颜色映射三个方案；不要把第三组藏成镜像内部堆叠造成误读"}
 {"id": "bidirectional-bar-zero", "prompt": "所有实验组与对照组的故障次数恰为零，仍要保留左右结构", "groundTruth": "保留真实零及分类，范围用对称非零兜底，不能得到 [0,0]、填造条长或把零当缺失"}
+{"id": "bidirectional-bar-value-labels", "prompt": "在镜像图条形上直接标注各类别的原始工单数，左右两侧都显示非负数值", "groundTruth": "条形标签绑定原始非负字段，左右同规则显示原始值，不由布局负号带出减号"}
+{"id": "bidirectional-bar-zeros-missing", "prompt": "部分类别一侧为真实零、一侧缺测、还有全部为零的类别，镜像图要区分三者并保留左右结构", "groundTruth": "真实零画零长条并标 0；缺测不补零、不画条形并以 No data 注明；全零时对称域按非零兜底范围保留结构"}

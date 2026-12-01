@@ -1,11 +1,14 @@
+/**
+ * 品牌配色与量纲标注
+ * 用途：按品牌色板固定各分类颜色，并补齐标题与数值轴单位
+ * 场景：面向客户的经营分析报告、品牌统一的可视化规范
+ * 关键要点：
+ * - scale.color.range 按分类顺序固定颜色，顺序与数据顺序一致
+ * - title 必须是对象（写字符串无效），align 控制对齐
+ * - 玉珏图的数值轴是角度轴（y），其 axis.y.title 在 radial 下不会显示，量纲写进 subtitle 更可靠
+ */
 import { Chart } from '@antv/g2';
 
-/**
- * 品牌配色与标题定制
- * 用途：按品牌色板固定各分类颜色，并补齐标题与半径轴单位
- * 场景：面向客户的经营分析报告、品牌统一的可视化规范
- * 关键要点：scale.color.range 按分类顺序固定颜色；title 必须是对象；半径轴用 axis.y.title 标注量纲
- */
 const data = [
   { channel: '直营', amount: 1240 },
   { channel: '经销', amount: 980 },
@@ -23,15 +26,19 @@ chart.options({
   type: 'interval',
   data,
   encode: { x: 'channel', y: 'amount', color: 'channel' },
-  coordinate: { type: 'polar', innerRadius: 0.4 },
+  coordinate: { type: 'radial', innerRadius: 0.25 },
   scale: {
+    y: { domainMin: 0, domainMax: 1400 },
     color: { range: ['#5B8FF9', '#5AD8A6', '#F6BD16', '#E8684A', '#6DC8EC'] },
   },
   style: { radius: 4 },
-  axis: { x: { grid: false }, y: { title: '销售额（万元）' } },
+  axis: {
+    x: { title: false, zIndex: 2, label: { style: { fill: '#1f2937' } } },
+    y: { title: false, tickCount: 4, labelFormatter: (d: number) => (d === 0 ? '' : d) },
+  },
   title: {
-    title: '各渠道销售额结构',
-    subtitle: '统计周期：2026 年 10 月',
+    title: '各渠道销售额',
+    subtitle: '统计周期：2026 年 10 月 ｜ 单位：万元',
     align: 'center',
   },
   legend: false,

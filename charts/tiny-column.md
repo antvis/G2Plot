@@ -70,6 +70,9 @@ chart.render();
 | 变体 | 关键做法 | 完整案例 |
 |---|---|---|
 | 峰值高亮 | 从可用数据计算最大值，按是否达到正峰值映射颜色。并列峰值使用相同强调色，全零时全部使用普通色。 | [highlight-peak.ts](../examples/tiny-column/highlight-peak.ts) |
+| 均值参考线 | 在同一 `view` 叠加 `interval` 和 `lineY`，共用 y 域，参考线关闭 tooltip。 | [average-line.ts](../examples/tiny-column/average-line.ts) |
+
+均值用有效记录的总调用量除以有效记录数。真实的零值参与计算，缺测日期只保留位置。没有有效记录时省略参考线。
 
 ```ts
 /**
@@ -122,6 +125,7 @@ chart.render();
 |---|---|---|
 | 单系列柱色 | `style: { fill: '#4F6EB8' }` | 为所有柱子设置同一颜色 |
 | 峰值与普通柱 | `encode.color` 配合显式 `scale.color.domain` 和 `range` | 让颜色含义不随数据顺序变化 |
+| 均值参考线 | `lineY.style` 配置 `stroke` 和 `lineDash`，用 `labels` 标注均值 | 用虚线区分参考值和逐日调用量 |
 | 紧凑布局 | `axis: false`、`legend: false` | 在容器有限时给柱形留出空间 |
 | 悬停提示 | `tooltip.title` 使用日期，`tooltip.items` 指定 y 通道和值的单位 | 在隐藏轴刻度后保留精确读数 |
 
@@ -133,6 +137,7 @@ chart.render();
 | 分别使用各卡片当期最大值缩放 | 用同一量程与绘图区高度比较同单位的数据 |
 | 只按现有记录生成全部日期，或把缺测填成零 | 用完整日期域留出缺测位置，真实零值保留在记录里 |
 | 按数组索引或固定的数值染色 | 根据数据计算正的最大值，并高亮所有并列峰值 |
+| 柱形和均值线各自使用 y 域 | 将两层放入同一个 `view`，在该 `view` 上设置统一的 y 域 |
 | 使用 G2Plot v2 的 `TinyColumn` 或 `xField` | 导入 `@antv/g2` 的 `Chart`，在 Spec 中配置 `interval` 与 `encode` |
 
 ## 完整案例
@@ -141,3 +146,64 @@ chart.render();
 |---|---|---|
 | [basic.ts](../examples/tiny-column/basic.ts) | 查看最近 7 天的 Agent 调用量 | 日期域保持时间顺序，y 域为 0–30，隐藏轴和图例，悬停查看日期和次数 |
 | [highlight-peak.ts](../examples/tiny-column/highlight-peak.ts) | 定位最近 7 天内的调用峰值 | 动态计算峰值，显式映射普通色与强调色，覆盖并列峰值和全零规则 |
+| [average-line.ts](../examples/tiny-column/average-line.ts) | 比较最近 7 天的 Agent 调用量与同期日均值 | 在同一 `view` 叠加 `interval` 与 `lineY`，共用零基线量程，逐柱悬停只显示日期和调用量 |
+
+### 带均值参考线的迷你柱形图
+
+```ts
+/**
+ * 带均值参考线的迷你柱形图
+ * 场景：比较最近 7 天的 Agent 调用量与同期日均值。
+ * 要点：在同一 view 叠加 interval 与 lineY，共用零基线量程，逐柱悬停只显示日期和调用量。
+ */
+import { Chart } from '@antv/g2';
+
+const data = [
+  { day: '2026-11-19', requestCount: 12 },
+  { day: '2026-11-20', requestCount: 18 },
+  { day: '2026-11-21', requestCount: 15 },
+  { day: '2026-11-22', requestCount: 26 },
+  { day: '2026-11-23', requestCount: 20 },
+  { day: '2026-11-24', requestCount: 17 },
+  { day: '2026-11-25', requestCount: 22 },
+];
+const average = data.reduce((sum, { requestCount }) => sum + requestCount, 0) / data.length;
+const chart = new Chart({ container: 'container', autoFit: true });
+
+chart.options({
+  type: 'view',
+  scale: {
+    x: { domain: data.map(({ day }) => day) },
+    y: { domain: [0, 30], nice: false },
+  },
+  axis: false,
+  legend: false,
+  children: [
+    {
+      type: 'interval',
+      data,
+      encode: { x: 'day', y: 'requestCount' },
+      style: { fill: '#4F6EB8' },
+      tooltip: {
+        title: 'day',
+        items: [{ channel: 'y', name: '调用量', valueFormatter: (value) => `${value} 次` }],
+      },
+    },
+    {
+      type: 'lineY',
+      data: [average],
+      style: { stroke: '#A54A18', strokeOpacity: 1, lineWidth: 2, lineDash: [4, 3] },
+      labels: [
+        {
+          text: `日均 ${average.toFixed(1)} 次`,
+          position: 'top-left',
+          style: { fill: '#873A11', fontSize: 11, textBaseline: 'bottom', dy: -3 },
+        },
+      ],
+      tooltip: false,
+    },
+  ],
+});
+
+chart.render();
+```

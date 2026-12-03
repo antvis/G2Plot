@@ -18,7 +18,9 @@ const data = incidents.flatMap(({ category, day, night }) => [
   { category, shift: 'Day shift', count: day, signedCount: day === null ? 0 : -day, missing: day === null },
   { category, shift: 'Night shift', count: night, signedCount: night, missing: false },
 ]);
-const limit = Math.max(10, Math.ceil(Math.max(...incidents.map((d) => d.day ?? 0)) / 10) * 10);
+// 对称域按两侧最大值计算：只取单侧会让另一侧长条超出绘图区；两侧全零时兜底 [-10, 10]
+const maxCount = Math.max(...incidents.map(({ day, night }) => Math.max(day ?? 0, night)));
+const limit = Math.max(10, Math.ceil(maxCount / 10) * 10);
 
 const chart = new Chart({ container: 'container', autoFit: true });
 

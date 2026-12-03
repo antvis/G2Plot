@@ -12,3 +12,5 @@
 {"id": "bidirectional-bar-zero", "prompt": "所有实验组与对照组的故障次数恰为零，仍要保留左右结构", "groundTruth": "保留真实零及分类，范围用对称非零兜底，不能得到 [0,0]、填造条长或把零当缺失"}
 {"id": "bidirectional-bar-value-labels", "prompt": "在镜像图条形上直接标注各类别的原始工单数，左右两侧都显示非负数值", "groundTruth": "条形标签绑定原始非负字段，左右同规则显示原始值，不由布局负号带出减号"}
 {"id": "bidirectional-bar-zeros-missing", "prompt": "部分类别一侧为真实零、一侧缺测、还有全部为零的类别，镜像图要区分三者并保留左右结构", "groundTruth": "真实零画零长条并标 0；缺测不补零、不画条形并以 No data 注明；全零时对称域按非零兜底范围保留结构"}
+{"id": "bidirectional-bar-vertical-mirror-labels", "prompt": "把镜像图改成上下镜像：类别放在横轴，条形向上向下延伸，同时条形上保留原始数值标注", "groundTruth": "移除 transpose 后类别走横轴，负布局值向下、正布局值向上，共用对称线性域；条形标签绑定原始非负字段，上下两侧同规则显示"}
+{"id": "bidirectional-bar-vertical-zeros-missing", "prompt": "上下镜像版本里，一侧真实零、一侧缺测、还有全零类别，标签要区分三者且不跨过零线", "groundTruth": "真实零标 0 并向所属侧纵向偏移；缺测不补零、不画条形并以 No data 注明且纵向让位；全零时对称域按非零兜底保留结构；边界值标签偏移用 dy 而非 dx"}

@@ -1,7 +1,7 @@
 /**
  * 竖向子弹图
  * 场景：以竖向柱体比较多个指标的实际值、目标值与定性区间
- * 要点：所有层始终保持 x=category、y=数值字段，不使用 transpose 即为竖向布局
+ * 要点：所有层始终保持 x=category、y=数值字段，不使用 transpose；目标 point 使用 hyphen 绘制横向刻线
  */
 import { Chart } from '@antv/g2';
 
@@ -61,7 +61,7 @@ chart.options({
       encode: {
         x: 'category',
         y: 'target',
-        shape: 'line',
+        shape: 'hyphen',
         color: '#262626',
         size: 8,
       },

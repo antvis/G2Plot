@@ -27,7 +27,7 @@
 
 1. 背景区间：`interval` 映射 `range`，使用 `stackY` 和较大的 `maxWidth`
 2. 实际值：`interval` 映射 `measure`，使用较小的 `maxWidth`
-3. 目标刻线：`point` 映射 `target`，设置 `shape: 'line'`
+3. 目标刻线：`point` 映射 `target`，横向设置 `shape: 'line'`，竖向设置 `shape: 'hyphen'`
 
 所有层始终保持 `x: 'category'`，数值字段映射到 `y`。添加 `coordinate.transform: [{ type: 'transpose' }]` 得到横向子弹图；移除该配置即为竖向子弹图，不要交换类别与数值字段。
 
@@ -109,7 +109,7 @@ chart.render();
 
 | 变体 | 关键改动 | 完整案例 |
 |---|---|---|
-| 竖向布局 | 保持三层 encode 不变，移除 `transpose` | [vertical.ts](../examples/bullet/vertical.ts) |
+| 竖向布局 | 保持类别和数值字段不变，移除 `transpose`，目标改用 `shape: 'hyphen'` | [vertical.ts](../examples/bullet/vertical.ts) |
 | 多指标对比 | 每个类别提供实际值、目标值和一组定性区间 | [multi-indicator.ts](../examples/bullet/multi-indicator.ts) |
 | 四段定性区间 | 背景按 Poor/Fair/Good/Great 堆叠并设置独立色阶 | [ranges.ts](../examples/bullet/ranges.ts) |
 | 达成率标签 | 在实际值层显示实际值与目标完成百分比 | [progress.ts](../examples/bullet/progress.ts) |
@@ -124,7 +124,7 @@ chart.render();
 |---|---|---|
 | 背景区间宽度 | `style: { maxWidth: 36 }` | 宽于实际值条形 |
 | 实际值宽度 | `style: { maxWidth: 16 }` | 与背景形成宽窄层次 |
-| 目标刻线 | `encode: { shape: 'line', size: 8 }` | 使用 point 的线形状 |
+| 目标刻线 | 横向：`encode: { shape: 'line', size: 8 }`；竖向：`shape: 'hyphen'` | 使用 point 的线形状，竖向用 `hyphen` 绘制横向刻线 |
 | 虚线目标 | `style: { stroke: '#FF6B35', lineDash: [4, 4] }` | 配置在目标 point 上 |
 | 实际值配色 | `encode: { color: '#5B8FF9' }` | 固定实际值颜色 |
 | 定性区间颜色 | `scale.color: { domain, range }` | domain 与 level 顺序一致 |
@@ -181,11 +181,11 @@ tooltip: {
 |---|---|
 | `.position('category*measure')` | 在各层使用 `encode: { x: 'category', y: 'measure' }` |
 | `import { Bullet } from '@antv/g2plot'` | `import { Chart } from '@antv/g2'` + `type: 'view'` |
-| `targetField: 'target'`（v2 配置） | 目标 point 使用 `encode.y: 'target'` 和 `encode.shape: 'line'` |
+| `targetField: 'target'`（v2 配置） | 目标 point 使用 `encode.y: 'target'`；横向 `encode.shape: 'line'`，竖向 `encode.shape: 'hyphen'` |
 | `rangeField: 'range'`（v2 配置） | 背景 interval 映射 `range` 并添加 `stackY` |
 | 用柱子状态模拟目标值 | 单独添加目标 point 层 |
 | 用恒为 0 的通道显示目标 tooltip | `tooltip.items` 使用 `{ field: 'target' }` |
-| 竖向图交换类别和数值字段 | 保持 encode 一致，仅增删 `transpose` |
+| 竖向图交换类别和数值字段 | 类别和数值 encode 保持一致；增删 `transpose`，目标形状按方向使用 `line` 或 `hyphen` |
 | 堆叠实际值的每行都生成目标点 | 目标数据单独保持每个类别一行 |
 
 更多对照见 [v4-to-v5-migration.md](../references/v4-to-v5-migration.md)。
@@ -200,7 +200,7 @@ tooltip: {
 | [multi-indicator.ts](../examples/bullet/multi-indicator.ts) | 多指标横向并列比较 | 每类三层结构 + 定性区间图例 |
 | [ranges.ts](../examples/bullet/ranges.ts) | Poor/Fair/Good/Great 四段定性区间 | 背景 `stackY` + `scale.color.domain/range` |
 | [progress.ts](../examples/bullet/progress.ts) | 显示实际值与目标完成百分比 | 实际值 `labels` + 虚线目标 point |
-| [vertical.ts](../examples/bullet/vertical.ts) | 竖向完整子弹图 | 保持 `x=category`、不使用 `transpose` |
+| [vertical.ts](../examples/bullet/vertical.ts) | 竖向完整子弹图 | 保持 `x=category`、不使用 `transpose`、目标 `shape: 'hyphen'` |
 | [custom-style.ts](../examples/bullet/custom-style.ts) | 品牌配色与虚线目标刻线 | 背景色阶 + 实际值描边 + point `lineDash` |
 | [with-label.ts](../examples/bullet/with-label.ts) | 达成率标签与提示格式化 | 实际值 `labels` + tooltip `field: 'target'` |
 | [theme.ts](../examples/bullet/theme.ts) | 带标题的暗色主题子弹图 | `title` + `theme: 'classicDark'` |

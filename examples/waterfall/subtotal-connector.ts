@@ -95,17 +95,19 @@ chart.options({
           },
           position: 'top',
           style: {
-            dy: -4,
+            // top 默认从柱顶向下排；bottom 基线让金额完整位于柱顶上方
+            textBaseline: 'bottom',
+            dy: -6,
             fontSize: 11,
             fill: (d: { direction: string }) =>
-              d.direction === '减少' ? '#E15759' : d.direction === '增加' ? '#2FA84F' : '#5B8FF9',
+              d.direction === '减少' ? '#B42318' : d.direction === '增加' ? '#1F7A38' : '#1D4ED8',
           },
         },
         {
-          // 阶段累计值：灰色小字压在变动金额上方，与变动金额区分
+          // 阶段累计值：灰色小字排在变动金额上方，固定行距避免重叠
           text: (d: { cumulative: number }) => `累计 ${d.cumulative}`,
           position: 'top',
-          style: { dy: -20, fontSize: 10, fill: '#8C8C8C' },
+          style: { textBaseline: 'bottom', dy: -24, fontSize: 10, fill: '#595959' },
         },
       ],
     },

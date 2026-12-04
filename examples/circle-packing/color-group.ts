@@ -1,17 +1,34 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 颜色分组圆包裹图
- * 场景：不同类别的子节点用不同颜色标记，便于在层级结构中快速区分所属类别
+ * 用途：用颜色区分不同产品类别，并展示各类别下产品的销售规模。
+ * 适用场景：多层产品结构、业务分类等需要同时看层级和分组的场景。
+ * 关键要点：使用单根 children 树，仅叶子填写 value；颜色回调通过 d.data.category 读取原始分类字段。
  */
-const data = [
-  { name: '电子产品', value: 100, category: 'tech' },
-  { name: '手机', value: 40, parent: '电子产品', category: 'tech' },
-  { name: '电脑', value: 60, parent: '电子产品', category: 'tech' },
-  { name: '服装', value: 80, category: 'fashion' },
-  { name: '衬衫', value: 30, parent: '服装', category: 'fashion' },
-  { name: '裤子', value: 50, parent: '服装', category: 'fashion' },
-];
+
+import { Chart } from '@antv/g2';
+
+const tree = {
+  name: '全部产品',
+  category: 'total',
+  children: [
+    {
+      name: '电子产品',
+      category: 'tech',
+      children: [
+        { name: '手机', value: 40, category: 'tech' },
+        { name: '电脑', value: 60, category: 'tech' },
+      ],
+    },
+    {
+      name: '服装',
+      category: 'fashion',
+      children: [
+        { name: '衬衫', value: 30, category: 'fashion' },
+        { name: '裤子', value: 50, category: 'fashion' },
+      ],
+    },
+  ],
+};
 
 const chart = new Chart({
   container: 'container',
@@ -19,12 +36,11 @@ const chart = new Chart({
 });
 
 chart.options({
-  type: 'circle-packing',
-  data,
+  type: 'pack',
+  data: { type: 'inline', value: tree },
   encode: {
-    name: 'name',
     value: 'value',
-    color: 'category',
+    color: (d: { data: { category: string } }) => d.data.category,
   },
   scale: {
     color: { range: ['#5B8FF9', '#5AD8A6', '#FA8C00'] },

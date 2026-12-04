@@ -1,18 +1,45 @@
+/**
+ * 多层级圆包裹图
+ * 用途：展示公司、事业群、部门与小组之间的包含关系和面积占比。
+ * 适用场景：组织结构、目录树等多层级数据。
+ * 关键要点：单根 children 树；仅叶子填写 value，父节点由 pack 汇总；labels 显示叶子名称和数值；layout.padding 设置圆间距。
+ */
+
 import { Chart } from '@antv/g2';
 
-/**
- * 基础圆包裹图
- * 场景：简单的两层层级结构，展示根节点下子节点的面积比例
- */
-const data = [
-  { name: '公司总部', value: 100 },
-  { name: '市场部', value: 40, parent: '公司总部' },
-  { name: '研发部', value: 60, parent: '公司总部' },
-  { name: '市场部-华东', value: 15, parent: '市场部' },
-  { name: '市场部-华南', value: 25, parent: '市场部' },
-  { name: '研发部-硬件', value: 30, parent: '研发部' },
-  { name: '研发部-软件', value: 30, parent: '研发部' },
-];
+const tree = {
+  name: '公司总部',
+  children: [
+    {
+      name: '市场事业群',
+      children: [
+        {
+          name: '市场部',
+          children: [
+            { name: '华东组', value: 15 },
+            { name: '华南组', value: 25 },
+          ],
+        },
+        {
+          name: '品牌部',
+          children: [{ name: '品牌组', value: 20 }],
+        },
+      ],
+    },
+    {
+      name: '研发事业群',
+      children: [
+        {
+          name: '研发部',
+          children: [
+            { name: '硬件组', value: 30 },
+            { name: '软件组', value: 30 },
+          ],
+        },
+      ],
+    },
+  ],
+};
 
 const chart = new Chart({
   container: 'container',
@@ -20,12 +47,18 @@ const chart = new Chart({
 });
 
 chart.options({
-  type: 'circle-packing',
-  data,
-  encode: {
-    name: 'name',
-    value: 'value',
-  },
+  type: 'pack',
+  data: { type: 'inline', value: tree },
+  encode: { value: 'value' },
+  layout: { padding: 4 },
+  labels: [
+    {
+      text: (d: { height: number; value: number; data: { name: string } }) =>
+        d.height === 0 ? `${d.data.name}: ${d.value}` : '',
+      position: 'inside',
+      style: { fontSize: 10 },
+    },
+  ],
 });
 
 chart.render();

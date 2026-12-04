@@ -17,36 +17,81 @@
 
 ## 数据要求
 
-- **层级长表数据**，每行一个节点，包含路径和数值
-- `name` 字段：节点名称（字符串）
-- `value` 字段：节点数值（number），决定圆面积大小
-- `parent` 字段（可选）：父节点名称，用于构建层级；若缺失则视为根节点
+- **单根树形数据**：只提供一个根节点，子节点放在 `children` 数组中；不要使用 `parent` 扁平表，也不要提供多个根节点
+- `name` 字段：节点名称（字符串），供标签和 tooltip 回调通过 `d.data.name` 读取
+- `children` 字段：子节点数组；叶子节点省略该字段
+- `value` 字段：仅在叶子节点填写待汇总的数值（number）；父节点省略 `value`，由 `pack` 布局自动汇总
 - 数值必须是 `number` 类型，服务端返回的字符串数字需先 `Number()` 转换
 
 **数据示例**：
 
 ```json
-[
-  { "name": "根节点", "value": 100 },
-  { "name": "子节点A", "value": 40, "parent": "根节点" },
-  { "name": "子节点B", "value": 60, "parent": "根节点" },
-  { "name": "子节点A-1", "value": 15, "parent": "子节点A" },
-  { "name": "子节点A-2", "value": 25, "parent": "子节点A" }
-]
+{
+  "name": "公司总部",
+  "children": [
+    {
+      "name": "市场部",
+      "children": [
+        { "name": "华东组", "value": 15 },
+        { "name": "华南组", "value": 25 }
+      ]
+    },
+    {
+      "name": "研发部",
+      "children": [
+        { "name": "硬件组", "value": 30 },
+        { "name": "软件组", "value": 30 }
+      ]
+    }
+  ]
+}
 ```
 
 ## 基础实现（G2 v5）
 
 ```ts
+/**
+ * 多层级圆包裹图
+ * 用途：展示公司、事业群、部门与小组之间的包含关系和面积占比。
+ * 适用场景：组织结构、目录树等多层级数据。
+ * 关键要点：单根 children 树；仅叶子填写 value，父节点由 pack 汇总；labels 显示叶子名称和数值；layout.padding 设置圆间距。
+ */
+
 import { Chart } from '@antv/g2';
 
-const data = [
-  { name: '根节点', value: 100 },
-  { name: '子节点A', value: 40, parent: '根节点' },
-  { name: '子节点B', value: 60, parent: '根节点' },
-  { name: '子节点A-1', value: 15, parent: '子节点A' },
-  { name: '子节点A-2', value: 25, parent: '子节点A' },
-];
+const tree = {
+  name: '公司总部',
+  children: [
+    {
+      name: '市场事业群',
+      children: [
+        {
+          name: '市场部',
+          children: [
+            { name: '华东组', value: 15 },
+            { name: '华南组', value: 25 },
+          ],
+        },
+        {
+          name: '品牌部',
+          children: [{ name: '品牌组', value: 20 }],
+        },
+      ],
+    },
+    {
+      name: '研发事业群',
+      children: [
+        {
+          name: '研发部',
+          children: [
+            { name: '硬件组', value: 30 },
+            { name: '软件组', value: 30 },
+          ],
+        },
+      ],
+    },
+  ],
+};
 
 const chart = new Chart({
   container: 'container',
@@ -54,12 +99,18 @@ const chart = new Chart({
 });
 
 chart.options({
-  type: 'circle-packing',
-  data,
-  encode: {
-    name: 'name',
-    value: 'value',
-  },
+  type: 'pack',
+  data: { type: 'inline', value: tree },
+  encode: { value: 'value' },
+  layout: { padding: 4 },
+  labels: [
+    {
+      text: (d: { height: number; value: number; data: { name: string } }) =>
+        d.height === 0 ? `${d.data.name}: ${d.value}` : '',
+      position: 'inside',
+      style: { fontSize: 10 },
+    },
+  ],
 });
 
 chart.render();
@@ -69,20 +120,18 @@ chart.render();
 
 | 变体 | 关键改动 | 完整案例 |
 |---|---|---|
-| 多层级嵌套 | `parent` 字段指向更深层父节点，展开更多层级 | [deep-hierarchy.ts](../examples/circle-packing/deep-hierarchy.ts) |
-| 颜色分组 | `encode.color` 映射类别字段，按系列着色 | [color-group.ts](../examples/circle-packing/color-group.ts) |
-| 根节点高亮 | `style` 调整根节点圆的颜色/边框 | [highlight-root.ts](../examples/circle-packing/highlight-root.ts) |
+| 多层嵌套、标签与间距 | 用 `children` 展开更多层级，`labels` 配置标签，`layout.padding` 设置圆间距 | [basic.ts](../examples/circle-packing/basic.ts) |
+| 颜色分组 | `encode.color` 回调读取 `d.data.category`，按原始类别字段着色 | [color-group.ts](../examples/circle-packing/color-group.ts) |
 
 ### 颜色分组核心差异
 
 ```ts-snippet
 chart.options({
-  type: 'circle-packing',
-  data,
+  type: 'pack',
+  data: { type: 'inline', value: tree },
   encode: {
-    name: 'name',
     value: 'value',
-    color: 'category',  // 映射类别字段实现分组着色
+    color: (d: { data: { category: string } }) => d.data.category,
   },
   scale: {
     color: { range: ['#5B8FF9', '#5AD8A6', '#FA8C00'] },
@@ -90,20 +139,21 @@ chart.options({
 });
 ```
 
+`pack` 的回调参数是层次节点：原始字段位于 `d.data`，汇总值位于 `d.value`，`d.height === 0` 表示叶子节点。
+
 ## 样式自定义
 
 常用视觉定制项（以下写法均经 `@antv/g2` ^5 类型校验）：
 
 | 定制项 | 写法 | 说明 |
 |---|---|---|
-| 颜色色阶 | `scale: { color: { range: ['#5B8FF9', '#5AD8A6'] } }` | 多系列按序着色 |
+| 颜色色阶 | `scale: { color: { range: ['#5B8FF9', '#5AD8A6'] } }` | 多类别按序着色 |
 | 单系列颜色 | `style: { fill: '#5B8FF9' }` | 固定圆颜色 |
 | 圆边框 | `style: { stroke: '#ddd', lineWidth: 1 }` | 圆圈边框样式 |
-| 圆角 | `style: { radius: 2 }` | 圆的圆角（默认 0） |
-| 缩进间距 | `style: { inset: 5 }` | 子节点与父节点的间距 |
+| 圆间距 | `layout: { padding: 4 }` | 控制父子节点及兄弟节点之间的间距，不是 `style.inset` |
 | 图例位置 | `legend: { color: { position: 'right' } }` | `'top'` / `'bottom'` / `'left'` / `'right'` |
 | 关闭图例 | `legend: false` | |
-| 内置主题 | `theme: 'light' | 'dark' | 'classic' | 'classicDark'` | 一行切换整体配色 |
+| 内置主题 | `theme: 'classicDark'` | 暗色场景使用 `classicDark`，也可按项目配置选择其他内置主题 |
 
 ### 图表标题与组件文字样式
 
@@ -119,10 +169,17 @@ title: {
 数据标签与 tooltip 格式化：
 
 ```ts-snippet
-labels: [{ text: 'value', position: 'top', style: { fontSize: 10 } }],
+labels: [
+  {
+    text: (d: { height: number; value: number; data: { name: string } }) =>
+      d.height === 0 ? `${d.data.name}: ${d.value}` : '',
+    position: 'inside',
+    style: { fontSize: 10 },
+  },
+],
 tooltip: {
-  title: 'name',
-  items: [{ channel: 'value', name: '数值', valueFormatter: (v) => `${v} (占比)` }],
+  title: (d) => d.data.name,
+  items: [{ field: 'value', name: '数值', valueFormatter: (v) => `${v}` }],
 },
 ```
 
@@ -130,11 +187,16 @@ tooltip: {
 
 | ❌ 错误（幻觉高发） | ✅ 正确 |
 |---|---|
-| `.position('name*value')` | `.encode('name', 'value')` |
-| `import { CirclePacking } from '@antv/g2plot'` | `import { Chart } from '@antv/g2'` + `type: 'circle-packing'` |
+| `.position('name*value')` | `.encode('value', 'value')` |
+| `import { CirclePacking } from '@antv/g2plot'` | `import { Chart } from '@antv/g2'` + `type: 'pack'` |
 | `new CirclePacking('container', { data })` | `new Chart({ container })` + `chart.options(spec)` |
-| `parentField: 'parent'`（v2 配置） | 通过数据字段 `parent` 配合 `encode` 指定 |
-| 字符串数字 `value` 直接使用 | 数值字段需 `Number()` 转换，否则 `NaN` 导致渲染异常 |
+| `type: 'circle-packing'` | `type: 'pack'` |
+| `parentField: 'parent'`（v2 配置） | 转换为单根 `children` 树，不使用 `parent` 自动组树 |
+| 多个根节点或多棵树组成的数组 | 提供唯一根节点，根节点下通过 `children` 连接所有节点 |
+| 给父节点也填写 `value` | 只在叶子填写 `value`，父节点由布局汇总 |
+| `style: { inset: 5 }` | `layout: { padding: 5 }` |
+| 标签或颜色直接读取 `d.name` / `d.category` | 从 `d.data.name` / `d.data.category` 读取原始字段 |
+| 字符串数字 `value` 直接使用 | 叶子数值需为 `number`，否则可能得到 `NaN` |
 | `chart.source(data)`（v4） | `chart.options({ data })` |
 
 更多对照见 [v4-to-v5-migration.md](../references/v4-to-v5-migration.md)。
@@ -145,7 +207,5 @@ tooltip: {
 
 | 案例 | 场景 | 关键配置 |
 |---|---|---|
-| [basic.ts](../examples/circle-packing/basic.ts) | 最简圆包裹图，单根节点 + 子节点 | `type: 'circle-packing'` + `encode: { name, value }` |
-| [deep-hierarchy.ts](../examples/circle-packing/deep-hierarchy.ts) | 多层级嵌套层次，父子多代 | `encode: { name, value, parent }` + 多层级父子关系 |
-| [color-group.ts](../examples/circle-packing/color-group.ts) | 不同类别颜色分组，便于对比 | `encode.color` + 自定义 `scale.color.range` |
-| [highlight-root.ts](../examples/circle-packing/highlight-root.ts) | 根节点视觉高亮，突出入口 | `style` 调整根节点填充/边框 |
+| [basic.ts](../examples/circle-packing/basic.ts) | 公司四层组织结构的多层嵌套，展示叶子名称、数值与圆间距 | `type: 'pack'` + 单根 `children` 树 + `encode: { value }` + `labels` + `layout.padding` |
+| [color-group.ts](../examples/circle-packing/color-group.ts) | 不同产品类别颜色分组，便于对比 | `encode.color` 读取 `d.data.category` + 自定义 `scale.color.range` |

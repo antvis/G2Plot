@@ -1,11 +1,12 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 米轨式（段式）仪表盘
  * 场景：用等长弧段模拟米轨刻度，直观展示资源负载或健康度
  * 要点：等距 thresholds 将量程划分为 10 段，scale.color.range 提供等量颜色；
  *       arcInset 以角度为单位控制弧段间隙，指针定位当前值
  */
+
+import { Chart } from '@antv/g2';
+
 const data = {
   metric: '集群负载',
   completionRate: 72,

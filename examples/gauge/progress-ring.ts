@@ -1,5 +1,3 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 环形进度条
  * 场景：仪表盘太占空间时，用一整圈环形展示单指标完成度（预算执行、任务进度）
@@ -7,6 +5,9 @@ import { Chart } from '@antv/g2';
  *       innerRadius / outerRadius 决定环的粗细；
  *       pointerShape: false、pinShape: false 隐藏指针与轴心，文字居中
  */
+
+import { Chart } from '@antv/g2';
+
 const data = {
   metric: '本月预算执行率',
   completionRate: 68,

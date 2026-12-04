@@ -1,5 +1,3 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 阈值配色与样式定制
  * 场景：需要分档预警的单指标，如服务可用性、健康度、评分等级
@@ -7,6 +5,9 @@ import { Chart } from '@antv/g2';
  *       分档模式整条弧按区间着色、指针定位当前值（不再是「已完成/剩余」两段）；
  *       arcXxx 定制弧、pointerXxx 指针、pinXxx 轴心点、textXxx 中心文字
  */
+
+import { Chart } from '@antv/g2';
+
 const data = {
   metric: '服务可用性',
   value: 96.2,

@@ -1,11 +1,12 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 渐变配色仪表盘
  * 场景：大屏或 KPI 卡片中需要强化视觉质感的单指标完成度
  * 要点：scale.color.range 的第一项使用 CSS 线性渐变表示已完成部分，
  *       第二项使用浅色表示剩余部分；渐变只改变配色，不改变数据语义
  */
+
+import { Chart } from '@antv/g2';
+
 const data = {
   metric: '年度目标完成率',
   completionRate: 76,

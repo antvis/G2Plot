@@ -1,5 +1,3 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 多指标仪表盘并排
  * 场景：一屏内对比少量同量纲指标（资源使用率、多个渠道达成率）
@@ -7,6 +5,9 @@ import { Chart } from '@antv/g2';
  *       textContent 通过闭包拼接 item.metric，避免只剩百分比而无法辨认；
  *       子图之间共享色彩语义（同色 = 同状态）时更易读
  */
+
+import { Chart } from '@antv/g2';
+
 const data = [
   { metric: 'CPU 使用率', completionRate: 72, target: 100 },
   { metric: '内存使用率', completionRate: 58, target: 100 },

@@ -1,6 +1,3 @@
-import { Path } from '@antv/g';
-import { Chart } from '@antv/g2';
-
 /**
  * 自定义指示器与 Tooltip
  * 场景：需要菱形指针和品牌化悬浮提示的单指标仪表盘
@@ -8,6 +5,10 @@ import { Chart } from '@antv/g2';
  *       diamondPointer 返回 @antv/g 图形；tooltip.items 定义业务内容，
  *       interaction.tooltip.render 自定义 HTML
  */
+
+import { Path } from '@antv/g';
+import { Chart } from '@antv/g2';
+
 const data = {
   metric: '季度目标完成率',
   completionRate: 72,

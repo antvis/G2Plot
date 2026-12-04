@@ -1,11 +1,12 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 基础仪表盘（单指标）
  * 场景：展示单个 KPI 的完成度，如季度目标完成率
  * 要点：type: 'gauge'；data 必须包一层 { value: { target, total, name } }；
  *       target 是当前值、total 是满分/目标值；默认带指针、轴心与中心文字
  */
+
+import { Chart } from '@antv/g2';
+
 const data = {
   metric: '季度销售目标完成率',
   completionRate: 72,

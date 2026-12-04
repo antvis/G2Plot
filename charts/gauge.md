@@ -43,14 +43,15 @@ data: {
 `type: 'gauge'` 是 G2 内置的组合 mark：内部自动生成「弧 + 指针 + 中心文字」三个 mark。它默认仍会渲染径向刻度与色块图例，信息冗余，常规做法是 `axis: false` + `legend: false` 一起关掉。
 
 ```ts
-import { Chart } from '@antv/g2';
-
 /**
  * 基础仪表盘（单指标）
  * 场景：展示单个 KPI 的完成度，如季度目标完成率
  * 要点：type: 'gauge'；data 必须包一层 { value: { target, total, name } }；
  *       target 是当前值、total 是满分/目标值；默认带指针、轴心与中心文字
  */
+
+import { Chart } from '@antv/g2';
+
 const data = {
   metric: '季度销售目标完成率',
   completionRate: 72,

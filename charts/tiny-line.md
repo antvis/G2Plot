@@ -71,7 +71,8 @@ chart.render();
 |---|---|---|
 | 基础紧凑折线 | `type: 'line'`，关闭坐标轴、图例和 tooltip | [basic.ts](../examples/tiny-line/basic.ts) |
 | 平滑折线 | `encode.shape: 'smooth'`，弱化单点抖动 | [smooth.ts](../examples/tiny-line/smooth.ts) |
-| 折线 + 数据点 | `type: 'view'` + `children` 叠加 line 与 point | [with-points.ts](../examples/tiny-line/with-points.ts) |
+| 折线 + 数据点 | `type: 'view'` + `children` 叠加 line 与 point，tooltip 写到每个子 mark 上 | [with-points.ts](../examples/tiny-line/with-points.ts) |
+| 均值参考线 | `children` 中叠加 `type: 'lineY'`，与折线共用 y 量程 | [with-points.ts](../examples/tiny-line/with-points.ts) |
 | 淡色面积背景 | `view` 中叠加 area 与 line，面积仅提供量感 | 见下方片段 |
 
 淡色面积背景（不要用 area 的 `stroke` 代替顶部折线）：
@@ -106,6 +107,7 @@ chart.options({
 | 线条宽度 | `style: { lineWidth: 2 }` | 紧凑图表通常使用较细线条 |
 | 平滑曲线 | `encode: { x: 'day', y: 'visits', shape: 'smooth' }` | `shape` 是 encode 通道 |
 | 数据点 | `children` 中增加 `type: 'point'` | 与 line 共享 x / y 数据 |
+| 均值参考线 | `children` 中增加 `type: 'lineY'`，`data: [平均值]` | 与折线共用 y 量程，tooltip 也要写 `false` |
 | 面积背景 | `children` 中叠加 area 与 line | area 用 `fill` / `fillOpacity`，line 用 `stroke` |
 | 隐藏组件 | `axis: false, legend: false, tooltip: false` | 适用于不需要精确读数的卡片 |
 | 跨缺失值连线 | `style: { connect: true, connectStroke: '#aaa', connectLineDash: [4, 4] }` | 仅用于业务允许的估算趋势，连接段用虚线区分 |
@@ -131,7 +133,8 @@ chart.options({
 |---|---|---|
 | [basic.ts](../examples/tiny-line/basic.ts) | KPI 卡片中的近 7 天访问量趋势 | `type: 'line'`、`encode: { x, y }`、关闭坐标轴 / 图例 / tooltip |
 | [smooth.ts](../examples/tiny-line/smooth.ts) | 监控卡片中的逐小时响应耗时趋势 | `encode.shape: 'smooth'`、`style.stroke` / `lineWidth` |
-| [with-points.ts](../examples/tiny-line/with-points.ts) | 小型报表中同时展示趋势和每日观测点 | `type: 'view'`、`children` 叠加 line / point |
+| [with-points.ts](../examples/tiny-line/with-points.ts) | 小型报表中同时展示趋势、观测点与周均值虚线 | `type: 'view'`、`children` 叠加 line / lineY / point |
+| [styled-scene.ts](../examples/tiny-line/styled-scene.ts) | 客服工作台的品牌色响应耗时监控卡 | `encode.shape: 'smooth'`、面积背景、品牌配色 |
 
 平滑迷你折线图完整代码：
 
@@ -177,7 +180,8 @@ chart.render();
 /**
  * 带数据点的迷你折线图
  * 场景：在小型报表卡片中既展示趋势，也标出每天的实际观测值
- * 要点：type: 'view' + children 叠加 line 与 point，共享有序数据
+ * 要点：type: 'view' + children 叠加 line、point 与 lineY 均值线；
+ * tooltip: false 需分别写到每个子 mark 上
  */
 import { Chart } from '@antv/g2';
 
@@ -201,16 +205,23 @@ chart.options({
   data,
   axis: false,
   legend: false,
-  tooltip: false,
   children: [
     {
       type: 'line',
       encode: { x: 'day', y: 'checkIns' },
+      tooltip: false,
       style: { stroke: '#5B8FF9', lineWidth: 2 },
+    },
+    {
+      type: 'lineY',
+      data: [average],
+      tooltip: false,
+      style: { stroke: '#F4664A', lineWidth: 1, lineDash: [4, 4] },
     },
     {
       type: 'point',
       encode: { x: 'day', y: 'checkIns', shape: 'point', size: 3 },
+      tooltip: false,
       style: { fill: '#fff', stroke: '#5B8FF9', lineWidth: 1.5 },
     },
   ],

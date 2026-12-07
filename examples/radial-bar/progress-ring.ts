@@ -6,7 +6,7 @@
  * - 用 type: 'view' 承载共享数据与坐标系，children 里叠两层 interval
  * - 底层 interval 的 y 取常量满量程（MAX），铺满整圈做成灰色轨道
  * - 上层 interval 的 y 取真实值，用 color 区分指标，style.radius 让端头圆润
- * - 两层共用 view 上的 scale.y.domainMax，保证弧长在同一量纲下可比
+ * - 两层共用 view 上的 scale.y.domainMax，保证圆心角在同一量纲下可比
  */
 import { Chart } from '@antv/g2';
 
@@ -39,11 +39,18 @@ chart.options({
       type: 'interval',
       encode: { x: 'metric', y: MAX },
       style: { fill: '#EDF1F7' },
+      // 轨道只表示满量程，不应在悬停时提示 y: 100
+      tooltip: false,
     },
     {
       type: 'interval',
       encode: { x: 'metric', y: 'usage', color: 'metric' },
       style: { radius: 6 },
+      // 提示里绑定原始 usage，彩弧显示真实占用率
+      tooltip: {
+        title: 'metric',
+        items: [{ field: 'usage', name: '使用率', valueFormatter: (v: number) => `${v}%` }],
+      },
     },
   ],
 });

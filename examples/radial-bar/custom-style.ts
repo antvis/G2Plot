@@ -4,7 +4,7 @@
  * 场景：面向客户的经营分析报告、品牌统一的可视化规范
  * 关键要点：
  * - scale.color.range 按分类顺序固定颜色，顺序与数据顺序一致
- * - title 必须是对象（写字符串无效），align 控制对齐
+ * - title 可直接写字符串；这里用对象是为了 subtitle 和 align
  * - 玉珏图的数值轴是角度轴（y），其 axis.y.title 在 radial 下不会显示，量纲写进 subtitle 更可靠
  */
 import { Chart } from '@antv/g2';

@@ -57,7 +57,7 @@ chart.render();
 | `tooltip` | 提示，`false` 关闭 | `{ title: '销售额' }` |
 | `labels` | 数据标签 | `[{ text: 'value', position: 'top' }]` |
 | `style` | 图形样式 | `{ lineWidth: 2 }` |
-| `coordinate` | 坐标系（饼图用 theta） | `{ type: 'theta' }` |
+| `coordinate` | 坐标系（饼图用 theta，玉珏图用 radial，玫瑰图用 polar） | `{ type: 'theta' }` |
 | `interaction` | 交互 | `[{ type: 'elementHighlight' }]` |
 | `animate` | 动画，`false` 关闭 | `{ enter: { type: 'fadeIn' } }` |
 | `children` | 子视图（组合图） | 见下文「组合视图」 |

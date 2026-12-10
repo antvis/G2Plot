@@ -1,0 +1,17 @@
+{"id": "facet-regions", "prompt": "把三个地区的周工单拆成三个面板，同样 24 单必须看起来等高", "groundTruth": "G2 v5 facetRect 顶层 encode.x 分配地区；interval 子图 x 为周、y 为工单量；统一周序与零基线线性域"}
+{"id": "facet-grid", "prompt": "按渠道做列，按手机和桌面设备做行，看每格的周会话走势", "groundTruth": "facetRect 顶层 encode.x=渠道、encode.y=设备；children 中复用 line；公共周序和同一数值域"}
+{"id": "facet-same-ticks", "prompt": "各仓店单日订单差距悬殊，分面里还是要公平比较数量", "groundTruth": "根据所有面板全量有效观测设置子图的共同数值域；条形图零起点；不要独立自动缩放"}
+{"id": "facet-swap-fields", "prompt": "把每个设备运行模式拆成面板，面板内画温度随时间的线，别把运行模式放面板内横轴", "groundTruth": "外层字段只用于 facetRect 分区；子线图的 x 仍是有序时间、y 是温度"}
+{"id": "facet-unequal", "prompt": "两地区每周分别有不同次数的记录，我不希望分面宽度随样本数变", "groundTruth": "保持面板等宽，不能把 shareSize 当作共享数值尺度；子层还要固定可比域及周序"}
+{"id":"facet-missing-week","prompt":"某地区第二周没有上报但另外两地区有值，子图周次位置应保持一致","groundTruth":"公共类别域保留缺失周刻度，缺失值不补成真实零；折线在缺测处断开，预期为「保留刻度、折线断开」，不把缺测两侧连线"}
+{"id": "facet-missing-combination", "prompt": "两渠道和两设备的网格里有一组没有观测，能不能补零填满", "groundTruth": "允许空组合并标明无观测；不要把不存在的记录当零；共有时间与数值尺度保持"}
+{"id": "facet-too-many", "prompt": "想把 64 个小组的明细全部塞进一屏小多图，仍得看清各周", "groundTruth": "先筛选、聚合、分批或使用其他图形；不要牺牲可读性强行铺满网格"}
+{"id": "facet-units", "prompt": "想对比不同单位的运行成本和转化率，直接做分面然后共享一条线性轴", "groundTruth": "原始单位不可比，不能假定共享量轴；按指标用独立且清楚标注的视图，或明示合法标准化"}
+{"id": "facet-grid-order", "prompt": "行应固定桌面在上、移动在下，列固定直接访问在左、推荐来源在右", "groundTruth": "用 facetRect 顶层分类域明确行与列顺序；单格时间顺序由 children 的 x 域另设"}
+{"id": "facet-clarity", "prompt": "只有一个渠道和两种同口径设备，趋势不重叠，优先在一张图直接对比", "groundTruth": "不必强行分面；优先同轴多系列 line 按设备着色；需要去遮挡时才考虑 facetRect"}
+{"id": "facet-migration", "prompt": "旧代码用 chart.facet(rect) 和 eachView，我要改成 v5 Spec", "groundTruth": "使用 Chart、chart.options({type: facetRect, encode, children}) 和 chart.render()；不要保留 v4 eachView 或 G2Plot v2 API"}
+{"id":"facet-wrap-rows","prompt":"5 个地区做换行分面，每行放 3 个面板","groundTruth":"外层 spaceFlex 按列分行、行内按行排列；末行补空视图占位避免剩余面板拉宽；各面板共享周序与数值域，同值等高"}
+{"id":"facet-scatter-matrix-diagonal","prompt":"三个数值字段做散点矩阵并展示各字段自身分布","groundTruth":"repeatMatrix 各格复用同一份数据；非对角格画散点；对角格用 binX 分箱统计频数，轴与提示标注频数，不沿用原变量单位"}
+{"id":"facet-tree-single-source","prompt":"按全校、年级、班级三层汇总构成比例并展示父子关系","groundTruth":"以班级明细为唯一数据源按完整层级路径分组；年级与全校分别汇总，父级合计不重复计入，不同年级同名班级不合并；spaceLayer 定位节点小图，link 连接真实父子"}
+{"id":"facet-mirror-shared-domain","prompt":"左右镜像对比两组在同一年龄段上的规模","groundTruth":"两侧共享年龄顺序、面板宽度与数值域；仅反转其中一侧数值轴 range；tooltip 显示原始正值；同年龄段对齐且同值等长"}
+{"id":"facet-grid-structure","prompt":"输出渠道与设备的 2×2 分面网格","groundTruth":"结果必须是四个独立子面板组成的网格，每格有自己的坐标区；把全部数据合并画成单张热力图或单图属于结构错误"}

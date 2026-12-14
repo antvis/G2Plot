@@ -48,6 +48,7 @@ G2Plot v3 covers 36+ common chart types. PRs for more types are welcome:
 | area | bar | | heatmap | funnel |
 | | | | box | radar |
 | | bidirectional-bar | | | |
+| | | | | facet |
 
 
 ## 🏗️ How It Works

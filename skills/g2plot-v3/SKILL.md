@@ -15,6 +15,11 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 4. 生成后对照 `references/v4-to-v5-migration.md` 自查，确认无 v4 / G2Plot v2 幻觉写法
 5. 本地内容不足时，调用「AntV 上下文检索服务」兜底（见下节）
 
+## 复合场景
+
+- [模型升级回归评审报告](../../scenarios/model-regression-review.md)：用配对用例判断质量和延迟门槛，结合任务图表、样本矩阵和明细复核回归。
+- [图像分类公开权重选型短名单](../../scenarios/model-deployment-shortlist.md)：从同一权重快照按准确率、运算量和参数量预筛真机实测候选。
+
 ## 选型决策树
 
 按用户意图与数据特征选择组件：
@@ -23,8 +28,10 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 |---|---|---|---|
 | 趋势变化、走势 | 时间/有序 x + 数值 y | line 折线图 | [charts/line.md](../../charts/line.md) |
 | 多系列趋势对比 | x + y + 系列字段 | line（color 分组） | [charts/line.md](../../charts/line.md) |
+| 同一指标按组分面比较 | 一个或两个分类分区 + 各面板同口径数据 | facet 分面图 | [charts/facet.md](../../charts/facet.md) |
 | 类别数值对比 | 类别 x + 数值 y | column 柱状图 | [charts/column.md](../../charts/column.md) |
 | 类别数值对比（横向） | 类别多/名称长 | bar 条形图 | [charts/bar.md](../../charts/bar.md) |
+| 左右镜像比较 | 两个同口径组、相同类别、共用零线；或按正负方向堆叠的态度分布 | bidirectional-bar 对称条形图 | [charts/bidirectional-bar.md](../../charts/bidirectional-bar.md) |
 | 占比、构成 | 类别 + 数值 | pie 饼图 | [charts/pie.md](../../charts/pie.md) |
 | 趋势 + 累积量 | 时间 x + 数值 y | area 面积图 | [charts/area.md](../../charts/area.md) |
 | 双变量相关性 | 两个数值字段 | scatter 散点图 | [charts/scatter.md](../../charts/scatter.md) |
@@ -75,9 +82,3 @@ curl "https://sive.antv.antgroup.com/api/v1/context/retrieve?query=bar+chart+sta
 4. 数据用长表，数值字段确保 `number` 类型
 5. 生成代码自包含：示例数据内联，或明确标注数据来源与字段名
 6. 布局用 `autoFit: true`（`new Chart({ container, autoFit: true })`），**不要**写死 `width` / `height`（autoFit 已自适应容器，写死会留白或裁剪），也**不要**手动设置 spec `padding`：保持默认 `auto`，G2 会自动为坐标轴、图例留出空间，手动 padding 容易导致组件被遮挡/裁剪
-
-## 复合场景
-
-当任务是完整报告而非单图时，先读取场景约定，再组合已有图表和可复用的 DOM 元素：
-
-- [图像分类公开权重选型短名单](../../scenarios/model-deployment-shortlist.md)：同一发布快照按准确率、运算量和参数量筛选，配合指标、散点、条形与证据表

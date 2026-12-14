@@ -1,6 +1,9 @@
+/**
+ * 图像分类公开权重选型短名单
+ * 帮助部署工程师从七组 TorchVision v0.25.0 ImageNet-1K 权重中选出真机实测候选
+ * 指标卡汇总入围结果，两张图显示门槛，证据表链接到对应权重元数据
+ */
 import { Chart } from '@antv/g2';
-
-/** TorchVision v0.25.0 ImageNet-1K public weight metadata, not a hardware benchmark. */
 const sourceRoot = 'https://github.com/pytorch/vision/blob/v0.25.0/torchvision/models/';
 
 type Candidate = {
@@ -13,13 +16,13 @@ type Candidate = {
 };
 
 export const SNAPSHOT: readonly Candidate[] = [
-  { model: 'MobileNet V3 Small', weights: 'MobileNet_V3_Small_Weights.IMAGENET1K_V1', accuracy: 67.668, gflops: 0.06, params: 2542856, source: sourceRoot + 'mobilenetv3.py#L316-L336' },
-  { model: 'MobileNet V3 Large', weights: 'MobileNet_V3_Large_Weights.IMAGENET1K_V2', accuracy: 75.274, gflops: 0.22, params: 5483032, source: sourceRoot + 'mobilenetv3.py#L292-L313' },
-  { model: 'EfficientNet B0', weights: 'EfficientNet_B0_Weights.IMAGENET1K_V1', accuracy: 77.692, gflops: 0.39, params: 5288548, source: sourceRoot + 'efficientnet.py#L407-L427' },
+  { model: 'MobileNet V3 Small', weights: 'MobileNet_V3_Small_Weights.IMAGENET1K_V1', accuracy: 67.668, gflops: 0.06, params: 2542856, source: sourceRoot + 'mobilenetv3.py#L342-L361' },
+  { model: 'MobileNet V3 Large', weights: 'MobileNet_V3_Large_Weights.IMAGENET1K_V2', accuracy: 75.274, gflops: 0.22, params: 5483032, source: sourceRoot + 'mobilenetv3.py#L316-L337' },
+  { model: 'EfficientNet B0', weights: 'EfficientNet_B0_Weights.IMAGENET1K_V1', accuracy: 77.692, gflops: 0.39, params: 5288548, source: sourceRoot + 'efficientnet.py#L441-L460' },
   { model: 'RegNet Y 400MF', weights: 'RegNet_Y_400MF_Weights.IMAGENET1K_V2', accuracy: 75.804, gflops: 0.40, params: 4344144, source: 'https://docs.pytorch.org/vision/0.25/models/generated/torchvision.models.regnet_y_400mf.html#torchvision.models.RegNet_Y_400MF_Weights' },
-  { model: 'ResNet 18', weights: 'ResNet18_Weights.IMAGENET1K_V1', accuracy: 69.758, gflops: 1.81, params: 11689512, source: sourceRoot + 'resnet.py#L292-L310' },
-  { model: 'ResNet 50', weights: 'ResNet50_Weights.IMAGENET1K_V2', accuracy: 80.858, gflops: 4.09, params: 25557032, source: sourceRoot + 'resnet.py#L353-L373' },
-  { model: 'EfficientNet V2 S', weights: 'EfficientNet_V2_S_Weights.IMAGENET1K_V1', accuracy: 84.228, gflops: 8.37, params: 21458488, source: sourceRoot + 'efficientnet.py#L615-L641' },
+  { model: 'ResNet 18', weights: 'ResNet18_Weights.IMAGENET1K_V1', accuracy: 69.758, gflops: 1.81, params: 11689512, source: sourceRoot + 'resnet.py#L313-L330' },
+  { model: 'ResNet 50', weights: 'ResNet50_Weights.IMAGENET1K_V2', accuracy: 80.858, gflops: 4.09, params: 25557032, source: sourceRoot + 'resnet.py#L375-L395' },
+  { model: 'EfficientNet V2 S', weights: 'EfficientNet_V2_S_Weights.IMAGENET1K_V1', accuracy: 84.228, gflops: 8.37, params: 21458488, source: sourceRoot + 'efficientnet.py#L657-L682' },
 ];
 
 export const LIMITS = { accuracy: 75, gflops: 0.50, params: 5400000 };
@@ -157,7 +160,7 @@ export function mount(container: HTMLElement) {
     element('h1', '', '七款图像分类权重，哪些值得先上设备实测？'),
     element('p', '', '示例入围规则：Top-1 ≥ ' + LIMITS.accuracy + '%，GFLOPS ≤ ' + computeText(LIMITS.gflops) +
       '，参数量 ≤ ' + (LIMITS.params / million).toFixed(2) + ' 百万；三条同时满足'),
-    element('p', 'caption', '选定权重的公开快照，不是全量模型排名；训练、预处理和输入尺寸可能不同；GFLOPS 不是延迟，参数量不是内存'),
+    element('p', 'caption', '数据来自公开权重元数据；入围后仍需在目标设备测量延迟、内存和准确率'),
   );
   const legend = element('p', 'caption');
   legend.append(element('span', 'status pass', '● 入围'), element('span', 'status fail', '● 未入围'));

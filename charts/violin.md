@@ -25,7 +25,7 @@
 - `x` 字段：类别字符串（band 比例尺），一个取值对应一个小提琴
 - `y` 字段：原始数值（number）；分位数与密度都由组件自动计算，不要预先聚合
 - 分组字段（可选）：`color` 负责配色、`series` 负责并排偏移，两者都要给；kde 的 `groupBy` 必须同时包含 x 与系列字段
-- 每组建议 ≥ 15 个不同取值（≥ 20 更稳）；组内取值不能全部相同（零方差会让 KDE 产生 NaN，见「易错点」）
+- 每组建议 ≥ 15 个不同取值（≥ 20 更稳）；常量组（组内取值全部相同）没有可解释的分布宽度，见「易错点」
 - KDE 输出字段默认是 `['y', 'size']`，可用 `as` 自定义；`encode` 必须引用输出字段名
 
 ## 基础实现（G2 v5）
@@ -36,8 +36,6 @@ G2 v5 没有 `type: 'violin'`。小提琴图由 `type: 'view'` 组合两层构�
 2. `boxplot` 子层：`encode.shape: 'violin'` 画出中位数与四分位骨架
 
 ```ts
-import { Chart } from '@antv/g2';
-
 /**
  * 基础小提琴图
  * 场景：一个类别字段下每个类别有多个观测值，需要同时看分布轮廓与五数概括（如各服务响应耗时）
@@ -46,6 +44,8 @@ import { Chart } from '@antv/g2';
  * - kde 必须写在 density 子层的 data.transform 中，encode 引用 KDE 的输出字段名（本案例用 as 命名为 density）
  * - density 子层设 tooltip: false，避免与 boxplot 子层的提示重复
  */
+import { Chart } from '@antv/g2';
+
 const samples = [
   {
     service: '订单服务',
@@ -158,12 +158,12 @@ axis: {
 | 骨架透明度 | `boxplot` 层 `style: { opacity: 0.6, strokeOpacity: 0.6 }` | violin 形状支持通用透明度键 |
 | 关闭离群点层 | `boxplot` 层 `style: { point: false }` | 数据有长尾离群值时生效；轮廓内部的小圆点来自 violin 形状自带的四分位标记，不受该配置影响 |
 | 分类调色板 | `scale: { color: { range: ['#FF6B35', '#1D39C4', '#5AD8A6'] } }` | 两层共用同一 color 比例尺，轮廓与骨架同色 |
-| 密度采样精度 | kde `size: 30`（常用 10 ~ 50） | 越大曲线越细腻，但密度峰值被摊薄、轮廓明显变窄 |
-| 核宽 | kde `width: 2`（默认） | 越大越平滑，同样会摊薄峰值、收窄轮廓；需要宽轮廓时保持较小的 `size` / `width` |
+| 密度采样点数 | kde `size: 30`（常用 10 ~ 50） | 密度曲线上的采样点数量，影响曲线细腻程度；与轮廓宽窄没有必然的单调关系 |
+| 核宽 | kde `width: 2`（默认） | 每个样本点向左右各影响多少个样本点（样本单位），数值越大曲线越平滑；轮廓宽窄以实际渲染为准 |
 | 坐标轴标题 | `axis: { y: { title: '响应耗时（ms）' } }` | x 轴同理；转置后仍按通道配置 |
 | 图例位置 | `legend: { color: { position: 'top' } }` | `'top'` / `'bottom'` / `'left'` / `'right'` |
 | 关闭图例 | `legend: false` | `color` 与 x 使用同一字段时图例是重复信息 |
-| 图表标题 | `title: { title: '分布对比', subtitle: '单位：ms', align: 'left' }` | `title` 必须是对象，不能直接写字符串 |
+| 图表标题 | `title: '分布对比'` 或 `title: { title: '分布对比', subtitle: '单位：ms', align: 'left' }` | 简单场景直接写字符串；需要副标题或对齐时用对象 |
 | 内置主题 | `theme: 'classicDark'` | 暗色场景自动适配坐标轴、图例文字颜色 |
 
 复合视图里只需要一层提供 tooltip：density 层固定写 `tooltip: false`，交互信息由 boxplot 层给出：
@@ -175,6 +175,23 @@ axis: {
   tooltip: false,
 },
 ```
+
+复合 mark 的提示配置使用 `box*` 前缀键：`boxTitle` 接收原始数据行，可把类别与系列名一起显示；`boxItems` 覆盖默认统计项，可同时加上单位（完整写法见 [grouped.ts](../examples/violin/grouped.ts)）：
+
+```ts-snippet
+tooltip: {
+  boxTitle: (d) => `${d.month} · ${d.region}`,
+  boxItems: [
+    { channel: 'y', name: '最小值', valueFormatter: (v) => `${v} 元` },
+    { channel: 'y1', name: 'Q1', valueFormatter: (v) => `${v} 元` },
+    { channel: 'y2', name: '中位数', valueFormatter: (v) => `${v} 元` },
+    { channel: 'y3', name: 'Q3', valueFormatter: (v) => `${v} 元` },
+    { channel: 'y4', name: '最大值', valueFormatter: (v) => `${v} 元` },
+  ],
+},
+```
+
+统计项通道顺序固定：`y` = 最小值、`y1` = Q1、`y2` = 中位数、`y3` = Q3、`y4` = 最大值；不写 `boxItems` 时沿用默认的五数摘要。
 
 ## 易错点（v4 → v5）
 
@@ -188,9 +205,10 @@ axis: {
 | 分组时只写 `encode: { color: 'region' }` | `color` 只负责配色，`series` 才负责并排偏移；两层都要给，否则小提琴重叠 |
 | 只画 `boxplot` + `shape: 'violin'` 就当作小提琴图 | 单层只有骨架轮廓，没有真正的密度形状；要叠加 `density` 子层 |
 | `bandWidth` / `seriesField` / `xField`（G2Plot v2） | 平滑与采样用 kde 的 `width` / `size`；分组用 `series` 通道；字段用 `encode` |
-| 每组只有 2~3 个观测值 | KDE 无法估计密度，轮廓退化成尖刺；改用 column 或 scatter 展示原始值 |
-| 组内取值全部相同（零方差） | 密度计算产生 NaN、该组不渲染；设置 kde `min` / `max` 保证非零区间，或改用 boxplot |
+| 每组只有 2~3 个观测值 | 少量样本的密度形状不稳，可能只生成少量采样点，轮廓不可靠；改用 column 或 scatter 展示原始值 |
+| 组内取值全部相同（零方差） | 常量组没有可解释的分布宽度：KDE 默认只返回 1 个有效采样点、轮廓退化（不是 NaN）；这类组改用 boxplot 或 column，并说明该组没有分布信息 |
 | density 层不设 `tooltip: false` | 两层提示重复；`tooltip: false` 关掉密度层，只保留 boxplot 的统计信息 |
+| tooltip 直接写 `title` / `items` | 复合 mark 用 `box*` 前缀键：`boxTitle` 读取原始行（月份、地区等），`boxItems` 配置统计项，直接写 `items` 会被丢弃 |
 | 转置后把 `axis.x` / `axis.y` 对调 | 轴配置跟随 `encode` 通道，不随视觉方向互换：x 是类别、y 是数值 |
 
 更多对照见 [v4-to-v5-migration.md](../references/v4-to-v5-migration.md)。
@@ -202,7 +220,7 @@ axis: {
 | 案例 | 场景 | 关键配置 |
 |---|---|---|
 | [basic.ts](../examples/violin/basic.ts) | 各服务响应耗时分布，最简起步 | `type: 'view'` + `density`（kde）+ `boxplot` `shape: 'violin'`、`tooltip: false` |
-| [grouped.ts](../examples/violin/grouped.ts) | 地区 × 月份的订单金额分布并排对比 | 两层 `encode.color` + `encode.series`、kde `groupBy: ['month', 'region']`、`legend.color.position` |
+| [grouped.ts](../examples/violin/grouped.ts) | 地区 × 月份的订单金额分布并排对比 | 两层 `encode.color` + `encode.series`、kde `groupBy: ['month', 'region']`、`legend.color.position`、`tooltip.boxTitle/boxItems` |
 | [polar.ts](../examples/violin/polar.ts) | 极坐标环形看板中的分布对比 | view 级 `coordinate: { type: 'polar' }`、`legend: false` |
 | [horizontal.ts](../examples/violin/horizontal.ts) | 类别名称长，横向小提琴 | view 级 `transpose`、`axis.x` 类别标题与 `axis.y` 数值标题 |
 | [custom-style.ts](../examples/violin/custom-style.ts) | 品牌配色、标题与透明度定制 | `scale.color.range`、`title` 对象、`style.fillOpacity/opacity` |

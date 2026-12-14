@@ -1,5 +1,3 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 极坐标小提琴图
  * 场景：环形排布下对比多个类别的分布轮廓，适合大屏或需要环形构图的看板
@@ -8,6 +6,8 @@ import { Chart } from '@antv/g2';
  * - color 与 x 使用同一字段时图例是重复信息，可设 legend: false
  * - kde 的 groupBy 仍按类别分组，极坐标不改变密度的计算方式
  */
+import { Chart } from '@antv/g2';
+
 const samples = [
   {
     region: '华东',

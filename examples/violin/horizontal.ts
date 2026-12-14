@@ -1,5 +1,3 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 水平小提琴图
  * 场景：类别名称较长时，把类别放到 y 轴更易读（如各类前端性能指标的耗时分布）
@@ -7,6 +5,8 @@ import { Chart } from '@antv/g2';
  * - 保持 encode.x 为类别、encode.y 为数值，仅通过 coordinate.transform 的 transpose 转置，不要交换字段
  * - density 与 boxplot 两层共用同一坐标，转置后密度轮廓同样沿数值方向展开
  */
+import { Chart } from '@antv/g2';
+
 const samples = [
   {
     metric: '移动端首屏渲染',

@@ -1,5 +1,3 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 基础小提琴图
  * 场景：一个类别字段下每个类别有多个观测值，需要同时看分布轮廓与五数概括（如各服务响应耗时）
@@ -8,6 +6,8 @@ import { Chart } from '@antv/g2';
  * - kde 必须写在 density 子层的 data.transform 中，encode 引用 KDE 的输出字段名（本案例用 as 命名为 density）
  * - density 子层设 tooltip: false，避免与 boxplot 子层的提示重复
  */
+import { Chart } from '@antv/g2';
+
 const samples = [
   {
     service: '订单服务',

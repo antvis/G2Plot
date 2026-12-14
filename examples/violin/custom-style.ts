@@ -1,13 +1,13 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 品牌样式定制
  * 场景：品牌看板中展示多款机型的会话时长分布，需要统一配色、标题与透明度
  * 要点：
  * - scale.color.range 同时作用于 density 与 boxplot 两层，保证轮廓与骨架同色
- * - kde 的 size 越大采样越细，但密度峰值会被摊薄、轮廓变窄；本案例保持 30 让轮廓清晰
- * - 标题 title 必须是对象；density 层用 style.fillOpacity 淡化轮廓
+ * - 标题 title 支持字符串；需要副标题与对齐时用对象 { title, subtitle, align }
+ * - density 层用 style.fillOpacity 淡化轮廓，boxplot 层用 opacity / strokeOpacity 调节骨架
  */
+import { Chart } from '@antv/g2';
+
 const samples = [
   {
     model: 'iPhone 15 Pro',

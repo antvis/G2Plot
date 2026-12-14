@@ -1,5 +1,3 @@
-import { Chart } from '@antv/g2';
-
 /**
  * 分组小提琴图
  * 场景：同一类别下多个系列（地区、渠道、机型）的分布并排对比
@@ -7,7 +5,10 @@ import { Chart } from '@antv/g2';
  * - density 与 boxplot 两层都要同时写 color 与 series，只写 color 时小提琴会重叠
  * - kde 的 groupBy 必须包含 x 字段与系列字段（如 ['month', 'region']），否则密度会跨组混算
  * - legend.color.position 把图例放到顶部，给 x 轴留出空间
+ * - 复合 mark 的 tooltip 用 boxTitle / boxItems 前缀键：boxTitle 同时显示月份与地区，boxItems 输出带单位的五数摘要
  */
+import { Chart } from '@antv/g2';
+
 const samples = [
   {
     month: '1月',
@@ -78,6 +79,16 @@ chart.options({
         shape: 'violin',
       },
       style: { opacity: 0.6, strokeOpacity: 0.6, point: false },
+      tooltip: {
+        boxTitle: (d: { month: string; region: string }) => `${d.month} · ${d.region}`,
+        boxItems: [
+          { channel: 'y', name: '最小值', valueFormatter: (v: number) => `${v} 元` },
+          { channel: 'y1', name: 'Q1', valueFormatter: (v: number) => `${v} 元` },
+          { channel: 'y2', name: '中位数', valueFormatter: (v: number) => `${v} 元` },
+          { channel: 'y3', name: 'Q3', valueFormatter: (v: number) => `${v} 元` },
+          { channel: 'y4', name: '最大值', valueFormatter: (v: number) => `${v} 元` },
+        ],
+      },
     },
   ],
   scale: { color: { range: ['#5B8FF9', '#5AD8A6'] } },

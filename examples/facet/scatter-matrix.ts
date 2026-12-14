@@ -1,7 +1,9 @@
 /**
  * 三个体测指标组成散点矩阵，同时看两两关系与单变量分布
  * repeatMatrix 让每个格子复用同一份数据，children 回调按行列字段区分图形
- * 非对角格画散点；对角格用 binX 分箱统计频数，纵轴与提示标注频数含义
+ * 非对角格画散点，轴标题标注行列变量；对角格用 binX 分箱统计频数
+ * 直方格 y 轴独立于共享体系，频数刻度经 scale.y.guide 标注在格内，
+ * 不再与行边缘的原变量刻度混用；提示同步标注频数含义
  */
 import { Chart } from '@antv/g2';
 
@@ -31,10 +33,10 @@ chart.options({
     if (columnField === rowField) {
       return {
         type: 'interval',
+        scale: { x: { nice: true }, y: { independent: true, guide: { title: 'Frequency (count)' } } },
         encode: { x: columnField },
         transform: [{ type: 'binX', y: 'count' }],
-        scale: { x: { nice: true } },
-        axis: { x: { title: false }, y: { title: 'Frequency (count)' } },
+        axis: { x: { title: false }, y: false },
         tooltip: { items: [{ channel: 'y', name: 'Frequency (count)' }] },
       };
     }
@@ -42,7 +44,7 @@ chart.options({
       type: 'point',
       encode: { x: columnField, y: rowField },
       scale: { x: { nice: true }, y: { nice: true } },
-      axis: { x: { title: false }, y: { title: false } },
+      axis: { x: { title: columnField }, y: { title: rowField } },
     };
   },
 });

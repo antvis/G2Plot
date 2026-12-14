@@ -18,6 +18,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 ## 复合场景
 
 - [模型升级回归评审报告](../../scenarios/model-regression-review.md)：用配对用例判断质量和延迟门槛，结合任务图表、样本矩阵和明细复核回归。
+- [图像分类公开权重选型短名单](../../scenarios/model-deployment-shortlist.md)：从同一权重快照按准确率、运算量和参数量预筛真机实测候选。
 
 ## 选型决策树
 

@@ -11,7 +11,7 @@
 {"id": "facet-clarity", "prompt": "只有一个渠道和两种同口径设备，趋势不重叠，优先在一张图直接对比", "groundTruth": "不必强行分面；优先同轴多系列 line 按设备着色；需要去遮挡时才考虑 facetRect"}
 {"id": "facet-migration", "prompt": "旧代码用 chart.facet(rect) 和 eachView，我要改成 v5 Spec", "groundTruth": "使用 Chart、chart.options({type: facetRect, encode, children}) 和 chart.render()；不要保留 v4 eachView 或 G2Plot v2 API"}
 {"id": "facet-wrap-rows", "prompt": "5 个地区做换行分面，每行放 3 个面板", "groundTruth": "外层 spaceFlex 按列分行、行内按行排列；末行补空视图占位避免剩余面板拉宽；各面板共享周序与数值域，同值等高"}
-{"id": "facet-scatter-matrix-diagonal", "prompt": "三个数值字段做散点矩阵并展示各字段自身分布", "groundTruth": "repeatMatrix 各格复用同一份数据；非对角格画散点，轴标注行列变量；对角格用 binX 分箱统计频数，共享边缘轴关闭、频数刻度经直方格专属 guide 单独显示，不与原变量刻度混用；提示标注频数含义"}
+{"id": "facet-scatter-matrix-diagonal", "prompt": "三个数值字段做散点矩阵并展示各字段自身分布", "groundTruth": "repeatMatrix 各格复用同一份数据；非对角格画散点，轴标注行列变量；对角格用 binX 分箱统计频数，频数轴独立，刻度数字在直方格内部显示，窄屏不覆盖相邻散点格，且不与原变量刻度混用；提示标注频数含义"}
 {"id": "facet-tree-single-source", "prompt": "按全校、年级、班级三层汇总构成比例并展示父子关系", "groundTruth": "以班级明细为唯一数据源按完整层级路径分组；年级与全校分别汇总，父级合计不重复计入，不同年级同名班级不合并；spaceLayer 定位节点小图，link 连接真实父子"}
 {"id": "facet-mirror-shared-domain", "prompt": "左右镜像对比两组在同一年龄段上的规模", "groundTruth": "两侧共享年龄顺序、面板宽度与数值域；group 作为字段写入每条记录并按 color: 'group' 字段编码，两侧颜色与提示可区分；仅反转其中一侧数值轴 range；tooltip 显示原始正值；同年龄段对齐且同值等长"}
 {"id": "facet-grid-structure", "prompt": "输出渠道与设备的 2×2 分面网格", "groundTruth": "结果必须是四个独立子面板组成的网格，每格有自己的坐标区；把全部数据合并画成单张热力图或单图属于结构错误"}

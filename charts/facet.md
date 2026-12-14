@@ -215,8 +215,8 @@ chart.render();
  * 三个体测指标组成散点矩阵，同时看两两关系与单变量分布
  * repeatMatrix 让每个格子复用同一份数据，children 回调按行列字段区分图形
  * 非对角格画散点，轴标题标注行列变量；对角格用 binX 分箱统计频数
- * 直方格 y 轴独立于共享体系，频数刻度经 scale.y.guide 标注在格内，
- * 不再与行边缘的原变量刻度混用；提示同步标注频数含义
+ * 直方格独立计数轴：槽内留白并向右显示数字，最高刻度标注 count
+ * 散点仍用变量轴；悬停显示分箱频数
  */
 import { Chart } from '@antv/g2';
 
@@ -226,6 +226,15 @@ const people = Array.from({ length: 40 }, (_, i) => {
   const weight = 40 + Math.round((height - 150) * 0.7) + ((i * 5) % 9);
   const score = 55 + ((i * 13) % 45);
   return { height, weight, score };
+});
+
+// Keep nearby columns' endpoint labels from colliding in a narrow matrix.
+const variableXAxis = (title: string) => ({
+  title,
+  tickCount: 3,
+  labelFontSize: 10,
+  tickFilter: (_value: unknown, index: number, ticks: unknown[]) =>
+    ticks.length < 4 || index % 2 === 1,
 });
 
 const chart = new Chart({
@@ -246,10 +255,37 @@ chart.options({
     if (columnField === rowField) {
       return {
         type: 'interval',
-        scale: { x: { nice: true }, y: { independent: true, guide: { title: 'Frequency (count)' } } },
+        // Reserve a label gutter inside the cell, not over the adjacent scatter plot.
+        insetLeft: 40,
+        insetTop: 7,
+        insetBottom: 4,
+        scale: {
+          x: { nice: true },
+          y: {
+            independent: true,
+            nice: true,
+            guide: () => ({
+              title: false,
+              label: true,
+              tick: true,
+              grid: false,
+              tickCount: 3,
+              labelFontSize: 9,
+              labelFontWeight: 600,
+              labelFill: '#1E293B',
+              labelFillOpacity: 1,
+              labelDirection: 'positive',
+              tickDirection: 'positive',
+              tickLength: 2,
+              labelSpacing: 2,
+              labelFormatter: (value: number, index: number, ticks: number[]) =>
+                index === ticks.length - 1 ? value + ' count' : String(value),
+            }),
+          },
+        },
         encode: { x: columnField },
         transform: [{ type: 'binX', y: 'count' }],
-        axis: { x: { title: false }, y: false },
+        axis: { x: variableXAxis(columnField) },
         tooltip: { items: [{ channel: 'y', name: 'Frequency (count)' }] },
       };
     }
@@ -257,7 +293,7 @@ chart.options({
       type: 'point',
       encode: { x: columnField, y: rowField },
       scale: { x: { nice: true }, y: { nice: true } },
-      axis: { x: { title: columnField }, y: { title: rowField } },
+      axis: { x: variableXAxis(columnField), y: { title: rowField } },
     };
   },
 });
@@ -443,7 +479,7 @@ chart.render();
 5. 两个分面字段会生成网格，空组合不是零；保留空白或标明无观测
 6. 用 G2 v5 的 `facetRect` + `children`，不使用 G2 v4 的 `chart.facet(..., { eachView })` 或 G2Plot v2 API
 7. 换行分面的行列只是排版位置，不新增业务分组字段；末行不足时补空视图占位，避免剩余面板被拉伸
-8. 散点矩阵对角线是单变量分布：用 binX 统计频数，并把轴与提示标注为频数，不沿用原变量单位
+8. 散点矩阵对角线是单变量分布：用 binX 统计频数，用格内留白与独立数字刻度标注频数，避免窄屏覆盖相邻散点；提示标注频数，不沿用原变量单位
 9. 树状汇总以最细粒度明细为唯一数据源，按完整层级路径分别汇总各级；同名子类不跨父合并，父级合计只由子级求和一次
 10. 镜像对比两侧共享类别顺序、面板宽度与数值域，仅反转其中一侧数值轴 range；提示与标签始终读取原始正值
 

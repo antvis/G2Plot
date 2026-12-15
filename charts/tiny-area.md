@@ -58,6 +58,7 @@
 | 用量与预算使用不同的 y 域 | 在同一个 `view` 共享 y 比例尺，统一从零开始且覆盖预算 |
 | 用 area 的 stroke 只画顶部 | 用独立 line 标记画顶部，使底边和两侧保持无描边 |
 | 叠加时出现多份 tooltip | 在 line 层提供用量提示，area 和 lineY 设置 `tooltip: false` |
+| 首次悬停在卡片边缘时提示框被裁切 | 在 `tooltip:show` 时测量提示框尺寸，右侧或下方空间不足时，将提示框移到指针另一侧 |
 | 使用 G2Plot v2 的 `new TinyArea()` | 用 `new Chart({ container: 'container', autoFit: true })` 和 G2 v5 Spec API |
 
 ## 完整案例
@@ -97,6 +98,7 @@ const data = [
 const container = document.getElementById('container')!;
 container.style.maxWidth = '240px';
 container.style.height = '84px';
+const tooltipOffset = 2;
 const chart = new Chart({ container: 'container', autoFit: true });
 
 chart.options({
@@ -113,9 +115,9 @@ chart.options({
   legend: false,
   interaction: {
     tooltip: {
-      offset: [2, 2],
+      offset: [tooltipOffset, tooltipOffset],
       css: {
-        '.g2-tooltip': { 'min-width': '0', padding: '2px 4px', 'line-height': '14px' },
+        '.g2-tooltip': { 'min-width': '0', padding: '2px 4px', 'line-height': '14px', transition: 'none' },
         '.g2-tooltip-list-item': { 'line-height': '16px' },
         '.g2-tooltip-list-item-name': { display: 'none' },
         '.g2-tooltip-list-item-value': { 'margin-left': '0' },
@@ -131,6 +133,21 @@ chart.options({
       valueFormatter: (value) => value == null ? '缺测' : `${value.toLocaleString('en-US')} Token`,
     }],
   },
+});
+
+// 首次显示时按提示框的实际尺寸检查边界，空间不足则移到指针另一侧。
+function fitTooltip(start: number, size: number, limit: number) {
+  return Math.max(0, start + size > limit ? start - size - 2 * tooltipOffset : start);
+}
+
+chart.on('tooltip:show', () => {
+  const tip = container.querySelector<HTMLElement>('.g2-tooltip');
+  if (!tip) return;
+  const { width, height } = tip.getBoundingClientRect();
+  const left = fitTooltip(tip.offsetLeft, width, container.clientWidth);
+  const top = fitTooltip(tip.offsetTop, height, container.clientHeight);
+  tip.style.left = `${left}px`;
+  tip.style.top = `${top}px`;
 });
 
 chart.render();
@@ -169,6 +186,7 @@ const encode = { x: 'day', y: 'tokenCount' };
 const container = document.getElementById('container')!;
 container.style.maxWidth = '240px';
 container.style.height = '84px';
+const tooltipOffset = 2;
 const chart = new Chart({ container: 'container', autoFit: true });
 
 chart.options({
@@ -184,9 +202,9 @@ chart.options({
   legend: false,
   interaction: {
     tooltip: {
-      offset: [2, 2],
+      offset: [tooltipOffset, tooltipOffset],
       css: {
-        '.g2-tooltip': { 'min-width': '0', padding: '2px 4px', 'line-height': '14px' },
+        '.g2-tooltip': { 'min-width': '0', padding: '2px 4px', 'line-height': '14px', transition: 'none' },
         '.g2-tooltip-list-item': { 'line-height': '16px' },
         '.g2-tooltip-list-item-name': { display: 'none' },
         '.g2-tooltip-list-item-value': { 'margin-left': '0' },
@@ -229,6 +247,21 @@ chart.options({
       tooltip: false,
     },
   ],
+});
+
+// 首次显示时按提示框的实际尺寸检查边界，空间不足则移到指针另一侧。
+function fitTooltip(start: number, size: number, limit: number) {
+  return Math.max(0, start + size > limit ? start - size - 2 * tooltipOffset : start);
+}
+
+chart.on('tooltip:show', () => {
+  const tip = container.querySelector<HTMLElement>('.g2-tooltip');
+  if (!tip) return;
+  const { width, height } = tip.getBoundingClientRect();
+  const left = fitTooltip(tip.offsetLeft, width, container.clientWidth);
+  const top = fitTooltip(tip.offsetTop, height, container.clientHeight);
+  tip.style.left = `${left}px`;
+  tip.style.top = `${top}px`;
 });
 
 chart.render();

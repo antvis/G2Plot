@@ -28,6 +28,7 @@ const encode = { x: 'day', y: 'tokenCount' };
 const container = document.getElementById('container')!;
 container.style.maxWidth = '240px';
 container.style.height = '84px';
+const tooltipOffset = 2;
 const chart = new Chart({ container: 'container', autoFit: true });
 
 chart.options({
@@ -43,9 +44,9 @@ chart.options({
   legend: false,
   interaction: {
     tooltip: {
-      offset: [2, 2],
+      offset: [tooltipOffset, tooltipOffset],
       css: {
-        '.g2-tooltip': { 'min-width': '0', padding: '2px 4px', 'line-height': '14px' },
+        '.g2-tooltip': { 'min-width': '0', padding: '2px 4px', 'line-height': '14px', transition: 'none' },
         '.g2-tooltip-list-item': { 'line-height': '16px' },
         '.g2-tooltip-list-item-name': { display: 'none' },
         '.g2-tooltip-list-item-value': { 'margin-left': '0' },
@@ -88,6 +89,21 @@ chart.options({
       tooltip: false,
     },
   ],
+});
+
+// 首次显示时按提示框的实际尺寸检查边界，空间不足则移到指针另一侧。
+function fitTooltip(start: number, size: number, limit: number) {
+  return Math.max(0, start + size > limit ? start - size - 2 * tooltipOffset : start);
+}
+
+chart.on('tooltip:show', () => {
+  const tip = container.querySelector<HTMLElement>('.g2-tooltip');
+  if (!tip) return;
+  const { width, height } = tip.getBoundingClientRect();
+  const left = fitTooltip(tip.offsetLeft, width, container.clientWidth);
+  const top = fitTooltip(tip.offsetTop, height, container.clientHeight);
+  tip.style.left = `${left}px`;
+  tip.style.top = `${top}px`;
 });
 
 chart.render();

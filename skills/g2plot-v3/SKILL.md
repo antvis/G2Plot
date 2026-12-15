@@ -15,6 +15,12 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 4. 生成后对照 `references/v4-to-v5-migration.md` 自查，确认无 v4 / G2Plot v2 幻觉写法
 5. 本地内容不足时，调用「AntV 上下文检索服务」兜底（见下节）
 
+## 复合场景
+
+- [模型升级回归评审报告](../../scenarios/model-regression-review.md)：用配对用例判断质量和延迟门槛，结合任务图表、样本矩阵和明细复核回归。
+- [图像分类公开权重选型短名单](../../scenarios/model-deployment-shortlist.md)：从同一权重快照按准确率、运算量和参数量预筛真机实测候选。
+- [Agent 工作流耗时诊断报告](../../scenarios/agent-workflow-latency-diagnosis.md)：对比慢请求与非慢请求的阶段均值，从耗时增量最大的阶段追查具体运行。
+
 ## 选型决策树
 
 按用户意图与数据特征选择组件：
@@ -23,8 +29,10 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 |---|---|---|---|
 | 趋势变化、走势 | 时间/有序 x + 数值 y | line 折线图 | [charts/line.md](../../charts/line.md) |
 | 多系列趋势对比 | x + y + 系列字段 | line（color 分组） | [charts/line.md](../../charts/line.md) |
+| 同一指标按组分面比较 | 一个或两个分类分区 + 各面板同口径数据 | facet 分面图 | [charts/facet.md](../../charts/facet.md) |
 | 类别数值对比 | 类别 x + 数值 y | column 柱状图 | [charts/column.md](../../charts/column.md) |
 | 类别数值对比（横向） | 类别多/名称长 | bar 条形图 | [charts/bar.md](../../charts/bar.md) |
+| 左右镜像比较 | 两个同口径组、相同类别、共用零线；或按正负方向堆叠的态度分布 | bidirectional-bar 对称条形图 | [charts/bidirectional-bar.md](../../charts/bidirectional-bar.md) |
 | 占比、构成 | 类别 + 数值 | pie 饼图 | [charts/pie.md](../../charts/pie.md) |
 | 趋势 + 累积量 | 时间 x + 数值 y | area 面积图 | [charts/area.md](../../charts/area.md) |
 | 双变量相关性 | 两个数值字段 | scatter 散点图 | [charts/scatter.md](../../charts/scatter.md) |
@@ -35,10 +43,6 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 | 流程转化 | 阶段 + 数值 | funnel 漏斗图 | [charts/funnel.md](../../charts/funnel.md) |
 
 选型拿不准时，读对应 `charts/<chart>.md` 的「何时使用 / 何时不用」小节。
-
-## 复合场景示例
-
-- [Agent 工作流耗时诊断报告](../../scenarios/agent-workflow-latency-diagnosis.md)：用同一批请求组合 P95、超时率、阶段耗时占比和慢请求明细。
 
 ## 共享规范（生成前必读）
 

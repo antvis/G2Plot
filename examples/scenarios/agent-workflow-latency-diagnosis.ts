@@ -1,7 +1,7 @@
 /**
  * Agent 工作流耗时诊断报告
- * 场景：在单个串行工作流中定位慢请求的主要耗时阶段。
- * 要点：从同一批模拟运行记录计算 P95、超时率、阶段占比和最慢请求明细。
+ * 场景：比较串行工作流中慢请求与非慢请求的阶段均值，定位排查起点。
+ * 要点：按阶段均值差排序，区分增量份额和累计占比，结合最慢运行核对日志。
  */
 import { Chart } from '@antv/g2';
 
@@ -36,27 +36,48 @@ const runs = [
 }));
 
 const orderedRuns = [...runs].sort((a, b) => a.totalMs - b.totalMs);
-const p95 = orderedRuns[Math.ceil(0.95 * orderedRuns.length) - 1].totalMs;
+const p95 = orderedRuns[Math.ceil(0.95 * runs.length) - 1].totalMs;
 const timeoutCount = runs.filter((run) => run.totalMs >= timeoutThresholdMs).length;
-const timeoutRate = timeoutCount / runs.length;
+const baseline = runs.filter((run) => run.totalMs < slowThresholdMs);
 const slowRuns = runs.filter((run) => run.totalMs >= slowThresholdMs);
-const totalSlowMs = slowRuns.reduce((total, run) => total + run.totalMs, 0);
-const stageShares = stages
-  .map(({ key, label }) => {
-    const durationMs = slowRuns.reduce((total, run) => total + run[key], 0);
-    return { label, durationMs, share: totalSlowMs ? durationMs / totalSlowMs : 0 };
-  })
-  .sort((a, b) => b.durationMs - a.durationMs);
-const leadingStage = stageShares[0];
 const slowestRuns = [...runs]
   .sort((a, b) => b.totalMs - a.totalMs || a.id.localeCompare(b.id))
   .slice(0, 4);
+const example = slowestRuns[0];
 
-const formatMs = new Intl.NumberFormat('zh-CN').format;
+type Stage = (typeof stages)[number]['key'];
+function sum(group: typeof runs, key: Stage | 'totalMs') {
+  return group.reduce((total, run) => total + run[key], 0);
+}
+
+// 两组样本量不同，先求各自的单次均值。仅在显示时取舍小数。
+const slowTotal = sum(slowRuns, 'totalMs');
+const hasBothGroups = slowRuns.length > 0 && baseline.length > 0;
+const totalDelta = hasBothGroups
+  ? slowTotal / slowRuns.length - sum(baseline, 'totalMs') / baseline.length
+  : 0;
+const comparisons = hasBothGroups
+  ? stages.map(({ key, label }) => {
+      const baselineMean = sum(baseline, key) / baseline.length;
+      const slowSum = sum(slowRuns, key);
+      const slowMean = slowSum / slowRuns.length;
+      return { key, label, baselineMean, slowMean, slowSum, delta: slowMean - baselineMean };
+    }).sort((a, b) => b.delta - a.delta)
+  : [];
+const lead = comparisons[0];
+
+const formatMs = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 }).format;
 const formatPercent = new Intl.NumberFormat('zh-CN', {
   style: 'percent',
   maximumFractionDigits: 1,
 }).format;
+const colors = { baseline: '#547A94', slow: '#CB512D' };
+const checks: Record<Stage, string> = {
+  planning: '对比规划阶段的模型调用次数与等待时间，确认是否重复规划。',
+  retrieval: '对比各次检索的耗时和返回条数，确认是否有慢查询。',
+  tools: '找出耗时最长的工具调用，核对是否发生重试，以及外部依赖的响应时间是否增加。',
+  generation: '对比首个 Token 等待时间和输出长度，确认耗时增加在哪一步。',
+};
 
 const container = document.getElementById('container');
 if (!container) throw new Error('Agent 耗时诊断报告需要一个 #container 容器。');
@@ -64,192 +85,233 @@ if (!container) throw new Error('Agent 耗时诊断报告需要一个 #container
 const styles = document.createElement('style');
 styles.textContent = `
   .agent-latency-report {
-    color: #1c2c3f;
-    background: #f1f5f9;
-    box-sizing: border-box;
-    font: 15px/1.55 system-ui, "Microsoft YaHei", sans-serif;
-    padding: clamp(14px, 4vw, 42px);
-  }
-  .agent-latency-report *, .agent-latency-report *::before,
-  .agent-latency-report *::after { box-sizing: inherit; }
-  .agent-latency-report .report-body {
-    display: grid;
-    gap: 16px;
-    max-width: 1000px;
-    margin-inline: auto;
-  }
-  .agent-latency-report h1, .agent-latency-report h2, .agent-latency-report p {
-    margin: 0;
-  }
-  .agent-latency-report h1 {
-    font-size: clamp(23px, 4vw, 38px);
-    line-height: 1.2;
-    margin-bottom: 8px;
-  }
-  .agent-latency-report h2 { font-size: 19px; line-height: 1.35; }
-  .agent-latency-report .detail { color: #516279; font-size: 13px; }
-  .agent-latency-report .metrics {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .agent-latency-report .card {
+    --muted: #516477;
+    --border: #d7e0e7;
+    --alert: #a23b1a;
+    color: #182c3d;
     background: #fff;
-    border: 1px solid #dce5ef;
-    border-radius: 12px;
-    min-width: 0;
-    padding: clamp(12px, 2.2vw, 20px);
-  }
-  .agent-latency-report .metric-value {
-    display: block;
-    font-size: clamp(23px, 4.2vw, 34px);
+    font: 14px/1.55 system-ui, "Microsoft YaHei", sans-serif;
     font-variant-numeric: tabular-nums;
-    line-height: 1.3;
-    margin-block: 3px;
+    max-width: 1100px;
+    margin: auto;
+    padding: clamp(14px, 3vw, 32px);
+    box-sizing: border-box;
   }
-  .agent-latency-report .metric-label { color: #42596f; font-weight: 600; }
+  .agent-latency-report * { box-sizing: inherit; }
+  .agent-latency-report :is(h1, h2, p) { margin: 0; }
+  .agent-latency-report h1 { font-size: 21px; }
+  .agent-latency-report h2 { font-size: 16px; }
+  .agent-latency-report .detail { color: var(--muted); font-size: 13px; }
+  .agent-latency-report :is(header, .summary, .legend, .section-title) {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 18px;
+  }
+  .agent-latency-report :is(header, .section-title) { justify-content: space-between; }
+  .agent-latency-report .summary {
+    margin: 12px 0; border-top: 1px solid var(--border); padding-top: 12px; column-gap: 32px;
+  }
+  .agent-latency-report .summary strong { margin-left: 6px; font-size: 20px; }
+  .agent-latency-report .summary span, .agent-latency-report .detail span { white-space: nowrap; }
   .agent-latency-report .diagnosis {
-    color: #23499b;
-    font-weight: 600;
-    margin-top: 5px;
+    border-left: 4px solid ${colors.slow}; padding: 12px 16px; background: #fff5ef;
   }
-  .agent-latency-report .chart-host { height: 245px; min-width: 0; }
-  .agent-latency-report .table-scroll {
-    overflow-x: auto;
-    margin-top: 10px;
+  .agent-latency-report .diagnosis h2 { font-size: 19px; margin-bottom: 2px; }
+  .agent-latency-report .diagnosis strong,
+  .agent-latency-report .alert { color: var(--alert); font-weight: 700; }
+  .agent-latency-report .evidence {
+    display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(270px, 1fr);
+    gap: 24px; margin: 22px 0;
   }
+  .agent-latency-report .legend { color: var(--muted); font-size: 13px; }
+  .agent-latency-report .legend span::before {
+    content: ''; display: inline-block; width: 11px; height: 9px; margin-right: 6px;
+    background: ${colors.baseline};
+  }
+  .agent-latency-report .legend span:last-child::before { background: ${colors.slow}; }
+  .agent-latency-report .chart-host { height: 230px; margin-block: 6px; }
+  .agent-latency-report aside { border-left: 1px solid var(--border); padding-left: 24px; }
+  .agent-latency-report aside p { margin-top: 9px; }
+  .agent-latency-report aside h2 { margin-bottom: 12px; }
+  .agent-latency-report .next-step { border-top: 1px solid var(--border); padding-top: 12px; }
+  .agent-latency-report .table-scroll { margin-top: 8px; overflow-x: auto; }
   .agent-latency-report table {
-    border-collapse: collapse;
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    min-width: 520px;
-    text-align: right;
-    white-space: nowrap;
-    width: 100%;
+    width: 100%; min-width: 540px; border-collapse: collapse;
+    font-size: 13px; text-align: right; white-space: nowrap;
   }
-  .agent-latency-report th, .agent-latency-report td {
-    border-bottom: 1px solid #e2e9f0;
-    padding: 9px 12px;
-  }
-  .agent-latency-report thead { color: #42596f; background: #f2f6fb; }
+  .agent-latency-report :is(th, td) { border-bottom: 1px solid var(--border); padding: 8px 12px; }
+  .agent-latency-report thead { color: var(--muted); background: #f1f5f8; }
   .agent-latency-report th:first-child { text-align: left; }
-  .agent-latency-report tr:last-child td,
-  .agent-latency-report tbody tr:last-child th { border-bottom: 0; }
-  .agent-latency-report .timeout { color: #8a351c; font-weight: 600; }
+  .agent-latency-report tbody tr:first-child { background: #fff5ef; }
   .agent-latency-report .mobile-hint { display: none; }
-  @media (max-width: 650px) {
+  @media (max-width: 800px) {
+    .agent-latency-report .evidence { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .agent-latency-report aside { border: 0; border-top: 1px solid var(--border); padding: 14px 0 0; }
+    .agent-latency-report aside h2 { margin: 0; }
+    .agent-latency-report .next-step { border: 0; padding: 0; }
+    .agent-latency-report .summary { column-gap: 16px; }
+  }
+  @media (max-width: 590px) {
+    .agent-latency-report h1 { font-size: 19px; }
+    .agent-latency-report .diagnosis { padding: 10px 12px; }
+    .agent-latency-report .summary { display: grid; grid-template-columns: auto 1fr; }
+    .agent-latency-report .summary strong { font-size: 17px; margin-left: 3px; }
+    .agent-latency-report .chart-host { height: 212px; }
     .agent-latency-report .mobile-hint { display: inline; }
-    .agent-latency-report .chart-host { height: 222px; }
-    .agent-latency-report table { min-width: 450px; }
-    .agent-latency-report th, .agent-latency-report td { padding-inline: 7px; }
+    .agent-latency-report :is(th, td) { padding: 7px 8px; }
+  }
+  @media (max-width: 389px) {
+    .agent-latency-report .summary .qualifier { display: none; }
+    .agent-latency-report .summary { column-gap: 8px; font-size: 12px; }
+    .agent-latency-report .summary strong { font-size: 15px; }
+    .agent-latency-report .summary .detail { font-size: 12px; }
   }
 `;
 
 const report = document.createElement('main');
 report.className = 'agent-latency-report';
 report.innerHTML = `
-  <div class="report-body">
-    <header>
-      <h1>Agent 工作流耗时诊断报告</h1>
-      <p class="detail" data-role="scope"></p>
-    </header>
-    <section class="metrics" aria-label="耗时摘要">
-      <div class="card">
-        <p class="metric-label">端到端 P95</p>
-        <strong class="metric-value" data-role="p95"></strong>
-        <p class="detail">全量请求 · 最近秩法</p>
-      </div>
-      <div class="card">
-        <p class="metric-label">模拟超时率</p>
-        <strong class="metric-value" data-role="timeout-rate"></strong>
-        <p class="detail" data-role="timeout-scope"></p>
-      </div>
+  <header>
+    <h1>Agent 工作流耗时诊断报告</h1>
+    <span class="detail">${runs.length} 次模拟运行 · 四阶段串行</span>
+  </header>
+  <section class="summary" aria-label="耗时摘要">
+    <span><span class="qualifier">端到端 </span>P95 <strong>${formatMs(p95)} ms</strong></span>
+    <span>模拟超时率 <strong class="alert">${formatPercent(timeoutCount / runs.length)}</strong>（${timeoutCount}/${runs.length}）</span>
+    <span class="detail">慢请求 ≥ ${formatMs(slowThresholdMs)} ms</span>
+    <span class="detail">模拟超时 ≥ ${formatMs(timeoutThresholdMs)} ms</span>
+  </section>
+  ${lead ? `
+    <section class="diagnosis">
+      <h2>优先排查${lead.label}</h2>
+      <p>慢请求平均比非慢请求多用 ${formatMs(totalDelta)} ms，其中${lead.label}多用
+        <strong>${formatMs(lead.delta)} ms</strong>，占两组平均耗时差的
+        <strong>${formatPercent(lead.delta / totalDelta)}</strong>。</p>
     </section>
-    <section class="card" aria-labelledby="agent-latency-stage-title">
-      <h2 id="agent-latency-stage-title">慢请求的阶段耗时占比</h2>
-      <p class="diagnosis" data-role="diagnosis"></p>
-      <p class="detail" data-role="slow-scope"></p>
-      <div class="chart-host" role="img"></div>
-    </section>
-    <section class="card" aria-labelledby="agent-latency-run-title">
-      <h2 id="agent-latency-run-title">最慢的四次运行</h2>
-      <p class="detail">耗时单位为 ms，按端到端耗时从高到低排列。<span class="mobile-hint">横向滚动查看全部阶段。</span></p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="分阶段耗时明细">
-        <table aria-labelledby="agent-latency-run-title">
-          <thead><tr>
-            <th scope="col">运行 ID</th><th scope="col">端到端</th>
-            <th scope="col">规划</th><th scope="col">检索</th>
-            <th scope="col">工具执行</th><th scope="col">结果生成</th>
-            <th scope="col">状态</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-  </div>
+    <div class="evidence">
+      <section>
+        <div class="section-title">
+          <h2>各阶段平均耗时（ms）</h2>
+          <div class="legend"><span>非慢请求 · ${baseline.length} 条</span><span>慢请求 · ${slowRuns.length} 条</span></div>
+        </div>
+        <div class="chart-host" role="img"></div>
+        <p class="detail">${lead.label}占慢请求累计耗时的 ${formatPercent(lead.slowSum / slowTotal)}
+          <span>（${formatMs(lead.slowSum)} / ${formatMs(slowTotal)} ms）</span>。</p>
+      </section>
+      <aside>
+        <h2>先看最慢的一次运行</h2>
+        <div class="section-title">
+          <strong>${example.id}</strong>
+          <span class="alert">${formatMs(example.totalMs)} ms${example.totalMs >= timeoutThresholdMs ? ' · 模拟超时' : ''}</span>
+        </div>
+        <p>${lead.label}耗时 <strong class="alert">${formatMs(example[lead.key])} ms</strong>，非慢请求均值为 ${formatMs(lead.baselineMean)}&nbsp;ms。</p>
+        <p class="next-step"><strong>按 ${example.id} 查调用日志</strong></p>
+        <p>${checks[lead.key]}</p>
+        <p class="detail">样本只记录阶段耗时，具体原因需查日志验证。</p>
+      </aside>
+    </div>
+  ` : '<p>缺少慢请求或非慢请求，无法比较两组阶段均值。</p>'}
+  <section aria-labelledby="agent-latency-run-title">
+    <div class="section-title">
+      <h2 id="agent-latency-run-title">最慢的四次运行（ms）</h2>
+      <span class="detail mobile-hint">横向滚动查看全部阶段</span>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="分阶段耗时明细">
+      <table aria-labelledby="agent-latency-run-title">
+        <thead><tr>
+          <th scope="col">运行 ID</th><th scope="col">端到端</th>
+          ${stages.map(({ label }) => `<th scope="col">${label}</th>`).join('')}
+          <th scope="col">状态</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
 `;
 container.append(styles, report);
-
-report.querySelector('[data-role="scope"]')!.textContent =
-  `串行工作流 · ${runs.length} 次模拟运行 · 端到端耗时为四个阶段之和`;
-report.querySelector('[data-role="p95"]')!.textContent = `${formatMs(p95)} ms`;
-report.querySelector('[data-role="timeout-rate"]')!.textContent = formatPercent(timeoutRate);
-report.querySelector('[data-role="timeout-scope"]')!.textContent =
-  `${timeoutCount}/${runs.length} 条 ≥ ${formatMs(timeoutThresholdMs)} ms`;
-report.querySelector('[data-role="diagnosis"]')!.textContent = totalSlowMs
-  ? `优先排查${leadingStage.label}，占慢请求累计耗时的 ${formatPercent(leadingStage.share)}。`
-  : '本批样本没有慢请求。';
-report.querySelector('[data-role="slow-scope"]')!.textContent =
-  `${slowRuns.length} 条慢请求（≥ ${formatMs(slowThresholdMs)} ms），累计 ${formatMs(totalSlowMs)} ms`;
 
 const tbody = report.querySelector('tbody')!;
 for (const run of slowestRuns) {
   const row = tbody.insertRow();
-  const rowHeading = document.createElement('th');
-  rowHeading.scope = 'row';
-  rowHeading.textContent = run.id;
-  row.append(rowHeading);
-  for (const duration of [run.totalMs, ...stages.map(({ key }) => run[key])]) {
-    row.insertCell().textContent = formatMs(duration);
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  heading.textContent = run.id;
+  row.append(heading);
+  row.insertCell().textContent = formatMs(run.totalMs);
+  for (const { key } of stages) {
+    const cell = row.insertCell();
+    cell.textContent = formatMs(run[key]);
+    if (run === example && key === lead?.key) cell.className = 'alert';
   }
   const status = row.insertCell();
   const timedOut = run.totalMs >= timeoutThresholdMs;
   status.textContent = timedOut ? '模拟超时' : '未超时';
-  status.classList.toggle('timeout', timedOut);
+  status.classList.toggle('alert', timedOut);
 }
 
-const chartHost = report.querySelector<HTMLDivElement>('.chart-host')!;
-chartHost.setAttribute(
-  'aria-label',
-  `慢请求阶段耗时占比：${stageShares.map(({ label, share }) => `${label} ${formatPercent(share)}`).join('、')}`,
-);
-const chart = new Chart({ container: chartHost, autoFit: true });
-chart.options({
-  type: 'interval',
-  data: stageShares,
-  coordinate: { transform: [{ type: 'transpose' }] },
-  encode: { x: 'label', y: 'share', color: 'label' },
-  scale: {
-    x: { domain: stageShares.map(({ label }) => label) },
-    y: { domain: [0, 1], nice: false, tickCount: 6 },
-    color: { domain: stageShares.map(({ label }) => label), range: ['#355BD6', '#8198BF', '#8198BF', '#8198BF'] },
-  },
-  axis: {
-    x: { title: false, labelAutoHide: false, labelFill: '#516279' },
-    y: { title: false, labelFormatter: '.0%', labelAutoRotate: false, labelFill: '#516279', grid: true },
-  },
-  legend: false,
-  labels: [{
-    text: ({ share }: { share: number }) => formatPercent(share),
-    position: 'right',
-    style: { fill: '#1c2c3f', fontWeight: 600, textAlign: 'start', dx: 6 },
-  }],
-  tooltip: {
-    title: 'label',
-    items: [
-      { field: 'durationMs', name: '累计耗时', valueFormatter: (value) => `${formatMs(Number(value))} ms` },
-      { field: 'share', name: '阶段占比', valueFormatter: (value) => formatPercent(Number(value)) },
-    ],
-  },
-});
-chart.render();
+const chartHost = report.querySelector<HTMLDivElement>('.chart-host');
+if (chartHost) {
+  const bars = comparisons.flatMap((stage) => [
+    { ...stage, group: '非慢请求', mean: stage.baselineMean },
+    { ...stage, group: '慢请求', mean: stage.slowMean },
+  ]);
+  chartHost.setAttribute('aria-label', comparisons.map(({ label, baselineMean, slowMean }) =>
+    `${label}平均耗时，非慢请求 ${formatMs(baselineMean)} ms，慢请求 ${formatMs(slowMean)} ms`,
+  ).join('。'));
+  const chart = new Chart({ container: chartHost, autoFit: true });
+  chart.options({
+    type: 'interval',
+    data: bars,
+    transform: [{ type: 'dodgeX', padding: 0.16 }],
+    coordinate: { transform: [{ type: 'transpose' }] },
+    encode: { x: 'label', y: 'mean', color: 'group' },
+    paddingLeft: 62,
+    paddingRight: 52,
+    paddingTop: 2,
+    paddingBottom: 24,
+    scale: {
+      x: { domain: comparisons.map(({ label }) => label), padding: 0.22 },
+      y: { zero: true, nice: true, tickCount: 3 },
+      color: { domain: ['非慢请求', '慢请求'], range: [colors.baseline, colors.slow] },
+    },
+    axis: {
+      x: {
+        title: false, tick: false, labelAutoHide: false, labelSpacing: 8,
+        labelFill: '#243b50', labelOpacity: 1, labelFontSize: 13,
+      },
+      y: { title: false, tick: false, labelAutoRotate: false, labelFill: '#516477', labelOpacity: 1, grid: true },
+    },
+    legend: false,
+    labels: [{
+      text: ({ mean }: { mean: number }) => formatMs(mean),
+      position: 'right',
+      style: { fill: '#182c3d', fillOpacity: 1, fontSize: 12, textAlign: 'start', dx: 5 },
+    }],
+    interaction: {
+      tooltip: {
+        css: {
+          '.g2-tooltip': { transition: 'none', padding: '8px 10px' },
+          '.g2-tooltip-list-item-marker': { display: 'none' },
+          '.g2-tooltip-list-item-value': { 'margin-left': '16px' },
+        },
+      },
+    },
+    tooltip: {
+      title: 'label',
+      items: [
+        { field: 'baselineMean', name: '非慢请求均值' },
+        { field: 'slowMean', name: '慢请求均值' },
+        { field: 'delta', name: '均值差' },
+      ].map((item) => ({ ...item, valueFormatter: (value: number) => `${formatMs(value)} ms` })),
+    },
+  });
+  // 窄屏首次悬停时，避免提示框伸出绘图区。
+  chart.on('tooltip:show', () => {
+    const tip = chartHost.querySelector<HTMLElement>('.g2-tooltip');
+    if (!tip) return;
+    const { width, height } = tip.getBoundingClientRect();
+    const left = Math.min(tip.offsetLeft, chartHost.clientWidth - width);
+    const top = Math.min(tip.offsetTop, chartHost.clientHeight - height);
+    tip.style.left = `${Math.max(0, left)}px`;
+    tip.style.top = `${Math.max(0, top)}px`;
+  });
+  chart.render();
+}

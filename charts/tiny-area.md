@@ -28,8 +28,8 @@
 ## 基础实现（G2 v5）
 
 1. 按日期升序整理 14 天数据，将日期和 Token 用量分别映射到 `encode.x` 和 `encode.y`，用 `type: 'area'` 填充曲线和零基线之间的区域。
-2. 为 `#container` 提供明确高度，例如 `84px`。启用 `autoFit: true`，用 `axis: false` 与 `legend: false` 隐藏轴、网格和图例，清除默认 margin 并留少量 padding。
-3. 在 tooltip 中保留完整日期和带单位的用量。两例共用 `[0, 12000]` 的 y 域。
+2. 页面只需提供空的 `<div id="container"></div>`。两个示例在创建图表前将容器的最大宽度设为 `240px`、高度设为 `84px`。启用 `autoFit: true`，卡片变窄时图表随之缩窄，高度保持不变。
+3. 用 `axis: false` 与 `legend: false` 隐藏轴、网格和图例，设置 `margin: 0` 和 `padding: 6`。在 tooltip 中保留完整日期和带单位的用量。两例共用 `[0, 12000]` 的 y 域。
 
 ## 常见变体
 
@@ -38,7 +38,7 @@
 | 带日预算参考线 | 用 `view` 叠加 area、line 和 lineY。参考线用 `data: [dailyBudget]`，与用量共享 y 比例尺 | [budget-reference.ts](../examples/tiny-area/budget-reference.ts) |
 | 渐变填充和趋势轮廓 | 在 area 的 `style.fill` 配置纵向渐变，用独立 line 描绘顶部 | [budget-reference.ts](../examples/tiny-area/budget-reference.ts) |
 
-参考线标出的是 **9,000 Token/天**。数值高于参考线的日期表示超出当日预算。参考线跨越整个日期范围，缺测日期的用量仍断开。
+参考线标出的是 **9,000 Token/天**。数值高于参考线的日期表示超出当日预算。直接用 `lineY` 的 `labels` 标注预算，无需另画标签或连线。参考线跨越整个日期范围，缺测日期的用量仍断开。
 
 ## 样式自定义
 
@@ -46,6 +46,7 @@
 |---|---|---|
 | 实色填充 | `style: { fill: '#3563CC', fillOpacity: 0.5 }` | 降低填充不透明度，让指标值保持醒目 |
 | 纵向渐变 | `style.fill` 使用 `linear-gradient(90deg, ...)` | AntV 画布中的 `90deg` 表示从上到下 |
+| 紧凑提示框 | 用 `interaction.tooltip` 调小 `offset`、内边距和行高，隐藏单系列的名称 | 在卡片内只显示日期与带单位的用量，缺测时显示「缺测」 |
 | 参考线 | `lineY.style` 设置 `stroke` 和 `lineDash`，用 `labels` 标注值和单位 | 用虚线区分参考值和用量走势 |
 
 ## 易错点
@@ -93,6 +94,9 @@ const data = [
   { day: '2026-11-25', tokenCount: 9400 },
 ].sort((a, b) => a.day.localeCompare(b.day));
 
+const container = document.getElementById('container')!;
+container.style.maxWidth = '240px';
+container.style.height = '84px';
 const chart = new Chart({ container: 'container', autoFit: true });
 
 chart.options({
@@ -107,6 +111,17 @@ chart.options({
   },
   axis: false,
   legend: false,
+  interaction: {
+    tooltip: {
+      offset: [2, 2],
+      css: {
+        '.g2-tooltip': { 'min-width': '0', padding: '2px 4px', 'line-height': '14px' },
+        '.g2-tooltip-list-item': { 'line-height': '16px' },
+        '.g2-tooltip-list-item-name': { display: 'none' },
+        '.g2-tooltip-list-item-value': { 'margin-left': '0' },
+      },
+    },
+  },
   style: { fill: '#3563CC', fillOpacity: 0.5 },
   tooltip: {
     title: 'day',
@@ -150,6 +165,10 @@ const data = [
 
 const dailyBudget = 9000;
 const encode = { x: 'day', y: 'tokenCount' };
+
+const container = document.getElementById('container')!;
+container.style.maxWidth = '240px';
+container.style.height = '84px';
 const chart = new Chart({ container: 'container', autoFit: true });
 
 chart.options({
@@ -163,6 +182,17 @@ chart.options({
   },
   axis: false,
   legend: false,
+  interaction: {
+    tooltip: {
+      offset: [2, 2],
+      css: {
+        '.g2-tooltip': { 'min-width': '0', padding: '2px 4px', 'line-height': '14px' },
+        '.g2-tooltip-list-item': { 'line-height': '16px' },
+        '.g2-tooltip-list-item-name': { display: 'none' },
+        '.g2-tooltip-list-item-value': { 'margin-left': '0' },
+      },
+    },
+  },
   children: [
     {
       type: 'area',

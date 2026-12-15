@@ -24,6 +24,10 @@ const data = [
 
 const dailyBudget = 9000;
 const encode = { x: 'day', y: 'tokenCount' };
+
+const container = document.getElementById('container')!;
+container.style.maxWidth = '240px';
+container.style.height = '84px';
 const chart = new Chart({ container: 'container', autoFit: true });
 
 chart.options({
@@ -37,6 +41,17 @@ chart.options({
   },
   axis: false,
   legend: false,
+  interaction: {
+    tooltip: {
+      offset: [2, 2],
+      css: {
+        '.g2-tooltip': { 'min-width': '0', padding: '2px 4px', 'line-height': '14px' },
+        '.g2-tooltip-list-item': { 'line-height': '16px' },
+        '.g2-tooltip-list-item-name': { display: 'none' },
+        '.g2-tooltip-list-item-value': { 'margin-left': '0' },
+      },
+    },
+  },
   children: [
     {
       type: 'area',

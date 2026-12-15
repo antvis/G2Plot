@@ -20,7 +20,7 @@ const data = dailyRequests.map((item) => ({
   highlight: peak > 0 && item.requestCount === peak ? 'peak' : 'normal',
 }));
 
-const chart = new Chart({ container: 'container', autoFit: true });
+const chart = new Chart({ container: 'container', autoFit: true, height: 84 });
 
 chart.options({
   type: 'interval',

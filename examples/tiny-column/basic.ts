@@ -15,7 +15,7 @@ const data = [
   { day: '2026-11-25', requestCount: 22 },
 ];
 
-const chart = new Chart({ container: 'container', autoFit: true });
+const chart = new Chart({ container: 'container', autoFit: true, height: 84 });
 
 chart.options({
   type: 'interval',

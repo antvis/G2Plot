@@ -23,7 +23,9 @@
 
 ## 基础实现（G2 v5）
 
-将容器的高度设为适合卡片的值，例如 84 px。图表使用 `autoFit: true` 随容器尺寸调整。用纵向 `interval` 映射日期和次数，隐藏坐标轴和图例，通过悬停查看准确值。
+用纵向 `interval` 映射日期和次数，隐藏坐标轴和图例，通过悬停查看准确值。
+
+三个示例都在 `Chart` 中设置 `height: 84` 和 `autoFit: true`。即使只提供空的 `#container`，图表也会保持 84 px 高，宽度随容器调整。如果页面已控制容器的宽高，去掉 `height` 即可。
 
 ```ts
 /**
@@ -43,7 +45,7 @@ const data = [
   { day: '2026-11-25', requestCount: 22 },
 ];
 
-const chart = new Chart({ container: 'container', autoFit: true });
+const chart = new Chart({ container: 'container', autoFit: true, height: 84 });
 
 chart.options({
   type: 'interval',
@@ -72,7 +74,7 @@ chart.render();
 | 峰值高亮 | 从可用数据计算最大值，按是否达到正峰值映射颜色。并列峰值使用相同强调色，全零时全部使用普通色。 | [highlight-peak.ts](../examples/tiny-column/highlight-peak.ts) |
 | 均值参考线 | 在同一 `view` 叠加 `interval` 和 `lineY`，共用 y 域，参考线关闭 tooltip。 | [average-line.ts](../examples/tiny-column/average-line.ts) |
 
-均值用有效记录的总调用量除以有效记录数。真实的零值参与计算，缺测日期只保留位置。没有有效记录时省略参考线。
+### 峰值高亮的迷你柱形图
 
 ```ts
 /**
@@ -97,7 +99,7 @@ const data = dailyRequests.map((item) => ({
   highlight: peak > 0 && item.requestCount === peak ? 'peak' : 'normal',
 }));
 
-const chart = new Chart({ container: 'container', autoFit: true });
+const chart = new Chart({ container: 'container', autoFit: true, height: 84 });
 
 chart.options({
   type: 'interval',
@@ -146,34 +148,44 @@ chart.render();
 |---|---|---|
 | [basic.ts](../examples/tiny-column/basic.ts) | 查看最近 7 天的 Agent 调用量 | 日期域保持时间顺序，y 域为 0–30，隐藏轴和图例，悬停查看日期和次数 |
 | [highlight-peak.ts](../examples/tiny-column/highlight-peak.ts) | 定位最近 7 天内的调用峰值 | 动态计算峰值，显式映射普通色与强调色，覆盖并列峰值和全零规则 |
-| [average-line.ts](../examples/tiny-column/average-line.ts) | 比较最近 7 天的 Agent 调用量与同期日均值 | 在同一 `view` 叠加 `interval` 与 `lineY`，共用零基线量程，逐柱悬停只显示日期和调用量 |
+| [average-line.ts](../examples/tiny-column/average-line.ts) | 比较 19 至 22 日的 Agent 调用量与有效观测日的均值 | 保留四天的日期域，零值计入日均，缺测留空，`interval` 与 `lineY` 共用 y 域 |
 
 ### 带均值参考线的迷你柱形图
+
+先用全部日期设置 `scale.x.domain`，再过滤掉调用量为 `null` 的记录。绘制柱形和计算日均值使用同一组有效记录，保留真实的零值。没有有效记录时省略参考线。
+
+19 至 22 日的调用量依次为 12 次、0 次、缺测、24 次。20 日有记录，计入分母。21 日保留空位，排除在计算之外。日均调用量为 `(12 + 0 + 24) / 3 = 12` 次，虚线与 19 日的柱顶对齐。
+
+在缺测空位悬停时，G2 可能显示相邻日期的提示。请以提示框中的日期为准。
 
 ```ts
 /**
  * 带均值参考线的迷你柱形图
- * 场景：比较最近 7 天的 Agent 调用量与同期日均值。
- * 要点：在同一 view 叠加 interval 与 lineY，共用零基线量程，逐柱悬停只显示日期和调用量。
+ * 场景：比较 19 至 22 日的 Agent 调用量与有效观测日的均值。
+ * 要点：保留四天的日期域，零值计入日均，缺测留空，interval 与 lineY 共用 y 域。
  */
 import { Chart } from '@antv/g2';
 
-const data = [
+const dailyRequests = [
   { day: '2026-11-19', requestCount: 12 },
-  { day: '2026-11-20', requestCount: 18 },
-  { day: '2026-11-21', requestCount: 15 },
-  { day: '2026-11-22', requestCount: 26 },
-  { day: '2026-11-23', requestCount: 20 },
-  { day: '2026-11-24', requestCount: 17 },
-  { day: '2026-11-25', requestCount: 22 },
+  { day: '2026-11-20', requestCount: 0 },
+  { day: '2026-11-21', requestCount: null },
+  { day: '2026-11-22', requestCount: 24 },
 ];
-const average = data.reduce((sum, { requestCount }) => sum + requestCount, 0) / data.length;
-const chart = new Chart({ container: 'container', autoFit: true });
+const days = dailyRequests.map(({ day }) => day);
+const data = dailyRequests.flatMap(({ day, requestCount }) =>
+  requestCount === null ? [] : [{ day, requestCount }],
+);
+const average = data.length
+  ? data.reduce((sum, { requestCount }) => sum + requestCount, 0) / data.length
+  : null;
+
+const chart = new Chart({ container: 'container', autoFit: true, height: 84 });
 
 chart.options({
   type: 'view',
   scale: {
-    x: { domain: data.map(({ day }) => day) },
+    x: { domain: days },
     y: { domain: [0, 30], nice: false },
   },
   axis: false,
@@ -191,11 +203,11 @@ chart.options({
     },
     {
       type: 'lineY',
-      data: [average],
+      data: average === null ? [] : [average],
       style: { stroke: '#A54A18', strokeOpacity: 1, lineWidth: 2, lineDash: [4, 3] },
       labels: [
         {
-          text: `日均 ${average.toFixed(1)} 次`,
+          text: average === null ? '' : `日均 ${average.toFixed(1)} 次`,
           position: 'top-left',
           style: { fill: '#873A11', fontSize: 11, textBaseline: 'bottom', dy: -3 },
         },

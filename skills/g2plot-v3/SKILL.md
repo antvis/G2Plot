@@ -31,6 +31,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 | 多系列趋势对比 | x + y + 系列字段 | line（color 分组） | [charts/line.md](../../charts/line.md) |
 | 同一指标按组分面比较 | 一个或两个分类分区 + 各面板同口径数据 | facet 分面图 | [charts/facet.md](../../charts/facet.md) |
 | 类别数值对比 | 类别 x + 数值 y | column 柱状图 | [charts/column.md](../../charts/column.md) |
+| 指标卡内浏览短序列的数值高低 | 有序类别 + 非负数值，空间紧凑 | tiny-column 迷你柱形图 | [charts/tiny-column.md](../../charts/tiny-column.md) |
 | 类别数值对比（横向） | 类别多/名称长 | bar 条形图 | [charts/bar.md](../../charts/bar.md) |
 | 左右镜像比较 | 两个同口径组、相同类别、共用零线；或按正负方向堆叠的态度分布 | bidirectional-bar 对称条形图 | [charts/bidirectional-bar.md](../../charts/bidirectional-bar.md) |
 | 占比、构成 | 类别 + 数值 | pie 饼图 | [charts/pie.md](../../charts/pie.md) |

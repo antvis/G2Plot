@@ -156,10 +156,10 @@ axis: {
 |---|---|---|
 | 密度轮廓透明度 | `density` 层 `style: { fillOpacity: 0.35 }` | 轮廓与骨架重叠，不透明会盖住骨架 |
 | 骨架透明度 | `boxplot` 层 `style: { opacity: 0.6, strokeOpacity: 0.6 }` | violin 形状支持通用透明度键 |
-| 关闭离群点层 | `boxplot` 层 `style: { point: false }` | 数据有长尾离群值时生效；轮廓内部的小圆点来自 violin 形状自带的四分位标记，不受该配置影响 |
+| 关闭离群点层 | `boxplot` 层 `style: { point: false }` | 数据有长尾离群值时生效；须从 1.5×IQR 的下须/上须改为原始最小/最大值，会影响 tooltip 中 `y` / `y4` 的含义；轮廓内部的小圆点来自 violin 形状自带的四分位标记，不受该配置影响 |
 | 分类调色板 | `scale: { color: { range: ['#FF6B35', '#1D39C4', '#5AD8A6'] } }` | 两层共用同一 color 比例尺，轮廓与骨架同色 |
 | 密度采样点数 | kde `size: 30`（常用 10 ~ 50） | 密度曲线上的采样点数量，影响曲线细腻程度；与轮廓宽窄没有必然的单调关系 |
-| 核宽 | kde `width: 2`（默认） | 每个样本点向左右各影响多少个样本点（样本单位），数值越大曲线越平滑；轮廓宽窄以实际渲染为准 |
+| 核宽 | kde `width: 2`（默认） | KDE 采样网格上相邻的格数（不是原始观测个数），数值越大曲线越平滑；轮廓宽窄以实际渲染为准 |
 | 坐标轴标题 | `axis: { y: { title: '响应耗时（ms）' } }` | x 轴同理；转置后仍按通道配置 |
 | 图例位置 | `legend: { color: { position: 'top' } }` | `'top'` / `'bottom'` / `'left'` / `'right'` |
 | 关闭图例 | `legend: false` | `color` 与 x 使用同一字段时图例是重复信息 |
@@ -176,9 +176,11 @@ axis: {
 },
 ```
 
-复合 mark 的提示配置使用 `box*` 前缀键：`boxTitle` 接收原始数据行，可把类别与系列名一起显示；`boxItems` 覆盖默认统计项，可同时加上单位（完整写法见 [grouped.ts](../examples/violin/grouped.ts)）：
+复合 mark 的提示配置使用 `box*` 前缀键：`boxTitle` 接收原始数据行，可把类别与系列名一起显示；`boxItems` 覆盖默认统计项，可同时加上单位（完整写法见 [grouped.ts](../examples/violin/grouped.ts)）。下面的写法配合 `style: { point: false }`，此时须退化为原始极值，`y` / `y4` 才能命名为最小值 / 最大值：
 
 ```ts-snippet
+// point: false 时须为原始极值，y / y4 即最小值 / 最大值
+style: { point: false },
 tooltip: {
   boxTitle: (d) => `${d.month} · ${d.region}`,
   boxItems: [
@@ -191,7 +193,12 @@ tooltip: {
 },
 ```
 
-统计项通道顺序固定：`y` = 最小值、`y1` = Q1、`y2` = 中位数、`y3` = Q3、`y4` = 最大值；不写 `boxItems` 时沿用默认的五数摘要。
+统计项通道顺序固定：`y1` = Q1、`y2` = 中位数、`y3` = Q3；`y` 与 `y4` 取决于离群点层：
+
+- `style: { point: false }`（本示例）：须为原始极值，`y` = 最小值、`y4` = 最大值
+- 保留离群点（默认 `point: true`）：须按 1.5×IQR 截断，`y` = 下须、`y4` = 上须，不要命名为最小值 / 最大值
+
+不写 `boxItems` 时沿用默认的五数摘要。
 
 ## 易错点（v4 → v5）
 
@@ -209,6 +216,7 @@ tooltip: {
 | 组内取值全部相同（零方差） | 常量组没有可解释的分布宽度：KDE 默认只返回 1 个有效采样点、轮廓退化（不是 NaN）；这类组改用 boxplot 或 column，并说明该组没有分布信息 |
 | density 层不设 `tooltip: false` | 两层提示重复；`tooltip: false` 关掉密度层，只保留 boxplot 的统计信息 |
 | tooltip 直接写 `title` / `items` | 复合 mark 用 `box*` 前缀键：`boxTitle` 读取原始行（月份、地区等），`boxItems` 配置统计项，直接写 `items` 会被丢弃 |
+| 保留离群点（默认）却把 `boxItems` 的 `y` / `y4` 命名为「最小值 / 最大值」 | 默认 `point: true` 时 `y` / `y4` 是 1.5×IQR 截断的下须 / 上须；要命名为最小值 / 最大值需同时设 `style: { point: false }` |
 | 转置后把 `axis.x` / `axis.y` 对调 | 轴配置跟随 `encode` 通道，不随视觉方向互换：x 是类别、y 是数值 |
 
 更多对照见 [v4-to-v5-migration.md](../references/v4-to-v5-migration.md)。

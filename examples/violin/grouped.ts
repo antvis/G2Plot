@@ -6,6 +6,7 @@
  * - kde 的 groupBy 必须包含 x 字段与系列字段（如 ['month', 'region']），否则密度会跨组混算
  * - legend.color.position 把图例放到顶部，给 x 轴留出空间
  * - 复合 mark 的 tooltip 用 boxTitle / boxItems 前缀键：boxTitle 同时显示月份与地区，boxItems 输出带单位的五数摘要
+ * - 本示例 style.point: false 使须为原始极值，y / y4 才可命名为最小值 / 最大值；保留离群点时它们是 1.5×IQR 的下须 / 上须
  */
 import { Chart } from '@antv/g2';
 

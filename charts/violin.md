@@ -150,13 +150,14 @@ axis: {
 
 ## 样式自定义
 
-小提琴图的两层各自接受样式键：`density` 层用 `fillOpacity` 控制密度轮廓的填充透明度，`boxplot` 的 violin 形状用 `opacity` / `strokeOpacity` 调节骨架，`point` 控制离群点层。完整示例见 [custom-style.ts](../examples/violin/custom-style.ts)：
+小提琴图的两层各自接受样式键：`density` 层用 `fillOpacity` 控制密度轮廓的填充透明度，`boxplot` 的 violin 形状用 `opacity` / `strokeOpacity` 调节骨架，`point` 控制是否显示离群点层（显示离群点需把形状改用 `boxShape`，见下表）。完整示例见 [custom-style.ts](../examples/violin/custom-style.ts)：
 
 | 定制项 | 写法 | 说明 |
 |---|---|---|
 | 密度轮廓透明度 | `density` 层 `style: { fillOpacity: 0.35 }` | 轮廓与骨架重叠，不透明会盖住骨架 |
 | 骨架透明度 | `boxplot` 层 `style: { opacity: 0.6, strokeOpacity: 0.6 }` | violin 形状支持通用透明度键 |
 | 关闭离群点层 | `boxplot` 层 `style: { point: false }` | 数据有长尾离群值时生效；须从 1.5×IQR 的下须/上须改为原始最小/最大值，会影响 tooltip 中 `y` / `y4` 的含义；轮廓内部的小圆点来自 violin 形状自带的四分位标记，不受该配置影响 |
+| 显示离群点 | 去掉 `encode.shape`，`boxplot` 层写 `style: { point: true, boxShape: 'violin' }` | 保留 `encode.shape: 'violin'` 时直接开启 `point` 会有离群值时报错（G2 5.4.9 下离群点层无法渲染）；`boxShape` 是带前缀的样式键，只作用于箱体层 |
 | 分类调色板 | `scale: { color: { range: ['#FF6B35', '#1D39C4', '#5AD8A6'] } }` | 两层共用同一 color 比例尺，轮廓与骨架同色 |
 | 密度采样点数 | kde `size: 30`（常用 10 ~ 50） | 密度曲线上的采样点数量，影响曲线细腻程度；与轮廓宽窄没有必然的单调关系 |
 | 核宽 | kde `width: 2`（默认） | KDE 采样网格上相邻的格数（不是原始观测个数），数值越大曲线越平滑；轮廓宽窄以实际渲染为准 |
@@ -196,9 +197,19 @@ tooltip: {
 统计项通道顺序固定：`y1` = Q1、`y2` = 中位数、`y3` = Q3；`y` 与 `y4` 取决于离群点层：
 
 - `style: { point: false }`（本示例）：须为原始极值，`y` = 最小值、`y4` = 最大值
-- 保留离群点（默认 `point: true`）：须按 1.5×IQR 截断，`y` = 下须、`y4` = 上须，不要命名为最小值 / 最大值
+- 显示离群点：须按 1.5×IQR 截断，`y` = 下须、`y4` = 上须，不要命名为最小值 / 最大值；注意**不要**在保留 `encode.shape: 'violin'` 时直接开启 `point`（有离群值时会报错），应去掉 `encode.shape`，改用 `style: { point: true, boxShape: 'violin' }`
 
 不写 `boxItems` 时沿用默认的五数摘要。
+
+需要显示离群点时，去掉 `encode.shape`，把 violin 形状放到 `style.boxShape`：
+
+```ts-snippet
+{
+  type: 'boxplot',
+  encode: { x: 'service', y: 'latencyMs' },
+  style: { point: true, boxShape: 'violin' },
+},
+```
 
 ## 易错点（v4 → v5）
 
@@ -216,6 +227,7 @@ tooltip: {
 | 组内取值全部相同（零方差） | 常量组没有可解释的分布宽度：KDE 默认只返回 1 个有效采样点、轮廓退化（不是 NaN）；这类组改用 boxplot 或 column，并说明该组没有分布信息 |
 | density 层不设 `tooltip: false` | 两层提示重复；`tooltip: false` 关掉密度层，只保留 boxplot 的统计信息 |
 | tooltip 直接写 `title` / `items` | 复合 mark 用 `box*` 前缀键：`boxTitle` 读取原始行（月份、地区等），`boxItems` 配置统计项，直接写 `items` 会被丢弃 |
+| 保留 `encode.shape: 'violin'` 时直接把 `point` 设为 `true` 显示离群点 | 有离群值时会报错（G2 5.4.9 中离群点层继承 `shape: 'violin'`）；去掉 `encode.shape`，改用 `style: { point: true, boxShape: 'violin' }` |
 | 保留离群点（默认）却把 `boxItems` 的 `y` / `y4` 命名为「最小值 / 最大值」 | 默认 `point: true` 时 `y` / `y4` 是 1.5×IQR 截断的下须 / 上须；要命名为最小值 / 最大值需同时设 `style: { point: false }` |
 | 转置后把 `axis.x` / `axis.y` 对调 | 轴配置跟随 `encode` 通道，不随视觉方向互换：x 是类别、y 是数值 |
 

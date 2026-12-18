@@ -1,6 +1,6 @@
 /**
  * CI 重跑诊断
- * 场景：发布维护者需要分别定位重跑开销最高的任务和连续失败的起点。
+ * 场景：维护者要找出重跑开销最高的任务，列出当前仍失败的任务并确定排查起点。
  * 要点：条形图比较机器分钟，逐提交矩阵与明细表核对重跑结果。
  */
 import { Chart } from '@antv/g2';
@@ -28,7 +28,9 @@ const rows = jobs.map(({ name, minutes, runs }) => {
 const percent = (n: number, total: number) => total ? Math.round(100 * n / total) + '%' : '—';
 const total = rows.reduce((sum, row) => sum + row.cost, 0);
 const expensive = rows[0];
-const blocked = [...rows].sort((a, b) => b.streak - a.streak)[0];
+const currentFailures = rows.filter(row => row.streak > 0)
+  .sort((a, b) => b.streak - a.streak || b.cost - a.cost);
+const priority = currentFailures[0];
 const outcome = { P: '首次通过', R: '重跑恢复', F: '重跑仍失败' };
 const root = document.createElement('article');
 root.className = 'ci-triage';
@@ -38,7 +40,7 @@ root.innerHTML = `
   <style>
     .ci-triage {max-width:980px;margin:auto;background:#f2f6f5;padding:clamp(12px,3vw,32px);
       color:#172f36;font:15px/1.55 system-ui;font-variant-numeric:tabular-nums}
-    .ci-triage h1 {font-size:clamp(23px,3vw,32px);margin:6px 0 16px}
+    .ci-triage h1 {font-size:clamp(23px,3vw,32px);margin:6px 0 16px;text-wrap:balance}
     .ci-triage h2 {font-size:17px;margin:0 0 6px}
     .ci-triage section {background:white;padding:16px;margin-top:12px}
     .ci-triage .pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
@@ -46,7 +48,7 @@ root.innerHTML = `
     .ci-triage .pair section:last-child {border-color:#9f3925}
     .ci-triage .history {display:grid;grid-template-columns:5.5em repeat(${count},1fr);gap:3px;
       font-size:14px;align-items:center;text-align:center;min-width:${90 + count * 26}px}
-    .ci-triage .history b {text-align:left}
+    .ci-triage .history b {align-self:stretch;display:flex;align-items:center}
     .ci-triage .history span {padding:4px 0;border-radius:3px}
     .ci-triage .P {background:#edf1f4;color:#52656f}
     .ci-triage .R {background:#116a60;color:white}
@@ -65,8 +67,8 @@ root.innerHTML = `
     <section><h2>重跑共 ${total} 机器分钟</h2>
       ${total ? `${expensive.name}占 ${percent(expensive.cost, total)}，${expensive.retries} 次重跑中有 ${expensive.recovered} 次恢复。先对照这项任务的两次运行日志。` : '本批次没有重跑。'}
     </section>
-    <section><h2>截至最新提交，最长连续失败 ${blocked.streak} 次</h2>
-      ${blocked.streak ? `${blocked.name}从第 ${count - blocked.streak + 1} 次提交起，重跑仍然失败。先检查这次提交及其环境变化。` : '最新提交没有重跑仍失败的任务。'}
+    <section><h2>当前仍失败 ${currentFailures.length} 项${priority ? '：' + currentFailures.map(row => row.name).join('、') : ''}</h2>
+      ${priority ? `优先排查${priority.name}。从第 ${count - priority.streak + 1} 次提交起连续失败 ${priority.streak} 次，先查看该次提交的变更和日志。` : '最新提交的所有任务都已通过。'}
     </section>
   </div>
   <section>
@@ -75,7 +77,7 @@ root.innerHTML = `
   </section>
   <section>
     <h2>逐次核对 · 从旧到新</h2>
-    <p>P 首次通过　 R 重跑恢复　 F 重跑仍失败<small class="hint"> · 可横向滚动</small></p>
+    <p>P 首次通过　 R 重跑恢复　 F 重跑仍失败<small class="hint"> · 向右滚动查看最新提交</small></p>
     <div class="scroll" tabindex="0" role="region" aria-label="各任务逐次提交结果">
       <div class="history"><b>提交序号</b>
         ${Array.from({ length: count }, (_, i) => `<span>${i + 1}</span>`).join('')}
@@ -89,7 +91,7 @@ root.innerHTML = `
     <h2>核算明细<small class="hint"> · 可横向滚动</small></h2>
     <div class="scroll" tabindex="0" role="region" aria-label="重跑指标">
       <table>
-        <thead><tr><th>任务</th><th>首次失败率</th><th>恢复 / 重跑</th><th>恢复率</th><th>仍失败</th><th>单次分钟</th><th>追加分钟</th></tr></thead>
+        <thead><tr><th>任务</th><th>首次失败率</th><th>恢复 / 重跑</th><th>恢复率</th><th>累计重跑失败次数</th><th>单次分钟</th><th>追加分钟</th></tr></thead>
         <tbody>${rows.map(r => `<tr>
           <th scope="row">${r.name}</th><td>${percent(r.retries, count)}</td>
           <td>${r.recovered} / ${r.retries}</td><td>${percent(r.recovered, r.retries)}</td>

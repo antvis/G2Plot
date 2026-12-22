@@ -23,6 +23,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 - [Hybrid RAG 混合检索策略评测报告](../../scenarios/rag-hybrid-retrieval-eval.md)：按查询类别对比 BM25、Dense 向量与 Hybrid RRF 的 Recall@5、MRR@5、P95 延迟与未命中根因。
 - [PID 参数选型与超调边界复核](../../scenarios/pid-step-response-selection.md)：在超调上限内选出调节最快的参数，用阶跃响应和峰值采样复核临界判定。
 - [末班车等几分钟？](../../scenarios/last-train-connection.md)：用两次换乘的时间窗口比较发车方案，逐组核对多等一分钟让谁赶上、谁错过。
+- [子代理路由 LoRA 微调实验复盘](../../scenarios/lora-routing-guard-tradeoff.md)：串联训练收敛曲线、分维度匹配率/泄露率切换、错误根因消减与延迟对比，定位残余短板。
 
 ## 选型决策树
 

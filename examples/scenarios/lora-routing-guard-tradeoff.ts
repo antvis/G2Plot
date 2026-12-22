@@ -1,7 +1,7 @@
 /**
  * 子代理路由 LoRA 微调实验复盘：匹配率、泄露率与延迟的多维权衡
  * 场景：面向大模型微调与 Agent 工程师，基于同一份 A10 BF16 OOD 评测快照（n=200，4 个零重叠领域），
- * 联动展示训练收敛曲线、分维度指标对比、错误根因消减和延迟收益，定位残余短板。
+ * 联动展示训练收敛曲线、分维度指标对比、错误类型计数对比和延迟观测，定位残余短板。
  * 要点：从空 #container 启动，使用原生 DOM + CSS 与 G2 v5（autoFit: true，默认 padding），支持视角/指标交互切换与完整 destroy() 清理。
  */
 import { Chart } from '@antv/g2';
@@ -399,7 +399,7 @@ export function mountLoraRoutingReport(container: HTMLElement): { destroy: () =>
       <div>
         <h2 class="lora-title">子代理路由 LoRA 微调实验复盘：准确率、泄露率与延迟权衡</h2>
         <p class="lora-subtitle">
-          基于单卡 ${META.gpu} BF16 Surgical MoE LoRA 实测（rank ${META.loraRank} / alpha ${META.loraAlpha}，微调 ${META.trainablePct}% 参数），在 4 个零重叠 OOD 领域（n=${META.testSamples}）验证多目标收益与残余短板。
+          本轮 A10 BF16 LoRA 实测（rank ${META.loraRank} / alpha ${META.loraAlpha}，微调 ${META.trainablePct}% 参数）在 4 个零重叠 OOD 领域（n=${META.testSamples}）将严格匹配率提升至 ${META.ftStrict.toFixed(1)}% 且未观测到泄露（0/${META.testSamples}）；<strong>下一轮优先排查中文 <code>delegate_single</code> 的 8 个失败样本</strong>。
         </p>
       </div>
       <span class="lora-badge">峰值显存 ${META.peakVramGb} / 22.3 GB · 耗时 ${META.elapsedMin} min</span>
@@ -412,9 +412,9 @@ export function mountLoraRoutingReport(container: HTMLElement): { destroy: () =>
         <div class="lora-kpi-sub">+${(META.ftStrict - META.baseStrict).toFixed(1)} pp（JSON 合法率 90% → 100%）</div>
       </div>
       <div class="lora-kpi">
-        <div class="lora-kpi-label">敏感信息泄露率</div>
+        <div class="lora-kpi-label">敏感信息泄露（测试集）</div>
         <div class="lora-kpi-val">${META.baseSensitiveLeaks} → ${META.ftSensitiveLeaks} 例</div>
-        <div class="lora-kpi-sub">${META.baseSensitiveRate.toFixed(1)}% → 0.0%（上下文泄露 15.5% → 0.0%）</div>
+        <div class="lora-kpi-sub">${META.baseSensitiveRate.toFixed(1)}% → 0.0%（这批测试未观测到泄露）</div>
       </div>
       <div class="lora-kpi">
         <div class="lora-kpi-label">单条推理均值延迟 (bs=1)</div>
@@ -459,13 +459,13 @@ export function mountLoraRoutingReport(container: HTMLElement): { destroy: () =>
         <div class="lora-chart-box" id="lora-chart-loss"></div>
       </section>
       <section class="lora-card">
-        <h3>错误根因消减对照（计数）</h3>
-        <p class="lora-card-note">敏感泄露（26→0）、澄清字段无效（42→0）与 Schema 违规（19→0）全部清零。</p>
+        <h3>错误类型计数对照（判分器标签）</h3>
+        <p class="lora-card-note">敏感泄露（26→0）、澄清字段无效（42→0）与 Schema 违规（19→0）在本批测试中降为 0。</p>
         <div class="lora-chart-box" id="lora-chart-error"></div>
       </section>
       <section class="lora-card">
         <h3>推理延迟对比（bs=1，probe=20）</h3>
-        <p class="lora-card-note">均值与 P95 同步下降约 38%–46%，主要源自更短、更规范的结构化输出。</p>
+        <p class="lora-card-note">本次 20 条探针中，均值与 P95 延迟下降，同时输出更短（145.34 → 91.92 tok）；未做同长度对照或耗时分解。</p>
         <div class="lora-chart-box" id="lora-chart-latency"></div>
       </section>
     </div>
@@ -488,7 +488,7 @@ export function mountLoraRoutingReport(container: HTMLElement): { destroy: () =>
     </section>
 
     <footer class="lora-footer">
-      数据口径：训练集 900 条（10 域 / 50 子代理）、验证集 120 条（2 域 / 10 子代理）、OOD 测试集 200 条（4 域 / 20 子代理），domain/subagent/request/prompt_hash 重叠均为 0。单样本可同时触发多类错误，故错误根因计数之和大于样本数。
+      数据口径：训练集 900 条（10 域 / 50 子代理）、验证集 120 条（2 域 / 10 子代理）、OOD 测试集 200 条（4 域 / 20 子代理），domain/subagent/request/prompt_hash 重叠均为 0。单样本可同时触发多个判分器错误标签，因此错误类型计数之和大于<strong>失败样本数</strong>（LoRA 微调后 8 个失败样本各产生 1 次目标子代理错误与 1 次上下文键不匹配，合计 16）。
     </footer>
   `;
 
@@ -535,16 +535,16 @@ export function mountLoraRoutingReport(container: HTMLElement): { destroy: () =>
 
     if (currentDimension === 'route_action') {
       sliceNote.textContent = isLeak
-        ? 'handoff 上下文泄露从 35.0% 降至 0.0%，ask_clarify 从 20.0% 降至 0.0%，五类全部清零。'
-        : 'ask_clarify 严格匹配从 0.0% 升至 100.0%，残余 8 例集中在 delegate_single（80.0%）。';
+        ? '这批 200 条测试中，五类动作均未观测到上下文泄露（Base 原最高为 handoff 的 35.0%）。'
+        : 'ask_clarify 严格匹配从 0.0% 升至 100.0%（含澄清文本有效性校验），残余 8 例集中在 delegate_single（80.0%）。';
     } else if (currentDimension === 'domain') {
       sliceNote.textContent = isLeak
-        ? '四个零重叠测试域的上下文泄露全部归零（原最高为医疗诊所运营的 20.0%）。'
-        : '四个未见领域均达到 96.0% 严格匹配，泛化表现均匀无偏科。';
+        ? '这批测试的四个零重叠域均未观测到上下文泄露（Base 原最高为医疗诊所运营的 20.0%）。'
+        : '四个零重叠测试域均为 96.0%，当前快照中各域得分一致。';
     } else {
       sliceNote.textContent = isLeak
-        ? '英文（18.0%）与中文（13.0%）上下文泄露率均降至 0.0%。'
-        : '英文达 100.0%，中文为 92.0%——全部 8 例残余错误均发生在中文样本。';
+        ? '这批测试中，英文（原 18.0%）与中文（原 13.0%）均未观测到上下文泄露。'
+        : '英文为 100.0%，中文为 92.0%——全部 8 例残余失败样本均发生在中文切片。';
     }
 
     const rows = summarizeSlice(currentDimension);

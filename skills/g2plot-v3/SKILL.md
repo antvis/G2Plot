@@ -21,6 +21,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 - [图像分类公开权重选型短名单](../../scenarios/model-deployment-shortlist.md)：从同一权重快照按准确率、运算量和参数量预筛真机实测候选。
 - [Agent 工作流耗时诊断报告](../../scenarios/agent-workflow-latency-diagnosis.md)：对比慢请求与非慢请求的阶段均值，从耗时增量最大的阶段追查具体运行。
 - [Hybrid RAG 混合检索策略评测报告](../../scenarios/rag-hybrid-retrieval-eval.md)：按查询类别对比 BM25、Dense 向量与 Hybrid RRF 的 Recall@5、MRR@5、P95 延迟与未命中根因。
+- [PID 参数选型与超调边界复核](../../scenarios/pid-step-response-selection.md)：在超调上限内选出调节最快的参数，用阶跃响应和峰值采样复核临界判定。
 - [末班车等几分钟？](../../scenarios/last-train-connection.md)：用两次换乘的时间窗口比较发车方案，逐组核对多等一分钟让谁赶上、谁错过。
 
 ## 选型决策树

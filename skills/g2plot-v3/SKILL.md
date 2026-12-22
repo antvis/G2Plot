@@ -49,6 +49,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 | 比较各组的分布形状、偏态或多峰 | 类别 + 每类多个观测值 | violin 小提琴图 | [charts/violin.md](../../charts/violin.md) |
 | 组织归属、目录层级、分类路径 | 单根树，每个非根节点只有一个父节点 | tree 树图 | [charts/tree.md](../../charts/tree.md) |
 | 流程转化 | 阶段 + 数值 | funnel 漏斗图 | [charts/funnel.md](../../charts/funnel.md) |
+| 展示高频词、热词权重分布 | 词语文本 + 非负权重数值 | word-cloud 词云图 | [charts/word-cloud.md](../../charts/word-cloud.md) |
 
 选型拿不准时，读对应 `charts/<chart>.md` 的「何时使用 / 何时不用」小节。
 

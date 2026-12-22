@@ -20,6 +20,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 - [模型升级回归评审报告](../../scenarios/model-regression-review.md)：用配对用例判断质量和延迟门槛，结合任务图表、样本矩阵和明细复核回归。
 - [图像分类公开权重选型短名单](../../scenarios/model-deployment-shortlist.md)：从同一权重快照按准确率、运算量和参数量预筛真机实测候选。
 - [Agent 工作流耗时诊断报告](../../scenarios/agent-workflow-latency-diagnosis.md)：对比慢请求与非慢请求的阶段均值，从耗时增量最大的阶段追查具体运行。
+- [Hybrid RAG 混合检索策略评测报告](../../scenarios/rag-hybrid-retrieval-eval.md)：按查询类别对比 BM25、Dense 向量与 Hybrid RRF 的 Recall@5、MRR@5、P95 延迟与未命中根因。
 - [PID 参数选型与超调边界复核](../../scenarios/pid-step-response-selection.md)：在超调上限内选出调节最快的参数，用阶跃响应和峰值采样复核临界判定。
 
 ## 选型决策树
@@ -44,6 +45,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 | 密度/频率分布 | 两个类别 + 数值 | heatmap 热力图 | [charts/heatmap.md](../../charts/heatmap.md) |
 | 组间分布对比 | 类别 + 每类多个观测值 | box 箱线图 | [charts/box.md](../../charts/box.md) |
 | 比较各组的分布形状、偏态或多峰 | 类别 + 每类多个观测值 | violin 小提琴图 | [charts/violin.md](../../charts/violin.md) |
+| 组织归属、目录层级、分类路径 | 单根树，每个非根节点只有一个父节点 | tree 树图 | [charts/tree.md](../../charts/tree.md) |
 | 流程转化 | 阶段 + 数值 | funnel 漏斗图 | [charts/funnel.md](../../charts/funnel.md) |
 
 选型拿不准时，读对应 `charts/<chart>.md` 的「何时使用 / 何时不用」小节。

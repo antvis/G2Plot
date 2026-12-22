@@ -20,10 +20,13 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 - [模型升级回归评审报告](../../scenarios/model-regression-review.md)：用配对用例判断质量和延迟门槛，结合任务图表、样本矩阵和明细复核回归。
 - [图像分类公开权重选型短名单](../../scenarios/model-deployment-shortlist.md)：从同一权重快照按准确率、运算量和参数量预筛真机实测候选。
 - [Agent 工作流耗时诊断报告](../../scenarios/agent-workflow-latency-diagnosis.md)：对比慢请求与非慢请求的阶段均值，从耗时增量最大的阶段追查具体运行。
+- [双卡排队回放](../../scenarios/gpu-queue-replay.md)：对同一批 GPU 任务回放两种调度规则，比较平均等待、逐项等待和全部完成用时。
+- [CI 重跑诊断](../../scenarios/ci-retry-triage.md)：结合追加机器分钟和恢复率定位高成本重跑与持续失败。
 - [Hybrid RAG 混合检索策略评测报告](../../scenarios/rag-hybrid-retrieval-eval.md)：按查询类别对比 BM25、Dense 向量与 Hybrid RRF 的 Recall@5、MRR@5、P95 延迟与未命中根因。
 - [PID 参数选型与超调边界复核](../../scenarios/pid-step-response-selection.md)：在超调上限内选出调节最快的参数，用阶跃响应和峰值采样复核临界判定。
 - [末班车等几分钟？](../../scenarios/last-train-connection.md)：用两次换乘的时间窗口比较发车方案，逐组核对多等一分钟让谁赶上、谁错过。
 - [子代理路由 LoRA 微调实验复盘](../../scenarios/lora-routing-guard-tradeoff.md)：串联训练收敛曲线、分维度匹配率/泄露率切换、错误类型计数对照与延迟观测，定位残余失败样本。
+- [食堂窗口午餐需求压力诊断](../../scenarios/canteen-queue-peak-diagnosis.md)：按 15 分钟和窗口拆分午餐模拟交易，从全店热力图和各窗口需求压力比找出优先现场核对的窗口与时段。
 
 ## 选型决策树
 
@@ -49,6 +52,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 | 比较各组的分布形状、偏态或多峰 | 类别 + 每类多个观测值 | violin 小提琴图 | [charts/violin.md](../../charts/violin.md) |
 | 组织归属、目录层级、分类路径 | 单根树，每个非根节点只有一个父节点 | tree 树图 | [charts/tree.md](../../charts/tree.md) |
 | 流程转化 | 阶段 + 数值 | funnel 漏斗图 | [charts/funnel.md](../../charts/funnel.md) |
+| 展示高频词、热词权重分布 | 词语文本 + 非负权重数值 | word-cloud 词云图 | [charts/word-cloud.md](../../charts/word-cloud.md) |
 
 选型拿不准时，读对应 `charts/<chart>.md` 的「何时使用 / 何时不用」小节。
 

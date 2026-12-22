@@ -36,6 +36,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 | 类别数值对比（横向） | 类别多/名称长 | bar 条形图 | [charts/bar.md](../../charts/bar.md) |
 | 左右镜像比较 | 两个同口径组、相同类别、共用零线；或按正负方向堆叠的态度分布 | bidirectional-bar 对称条形图 | [charts/bidirectional-bar.md](../../charts/bidirectional-bar.md) |
 | 占比、构成 | 类别 + 数值 | pie 饼图 | [charts/pie.md](../../charts/pie.md) |
+| 单个完成率、进度或资源使用率 | 单个 0～1 比例数值 | liquid 水波图 | [charts/liquid.md](../../charts/liquid.md) |
 | 趋势 + 累积量 | 时间 x + 数值 y | area 面积图 | [charts/area.md](../../charts/area.md) |
 | 指标卡内的单系列趋势和量级 | 有序时间 x + 非负数值 y | tiny-area 迷你面积图 | [charts/tiny-area.md](../../charts/tiny-area.md) |
 | 双变量相关性 | 两个数值字段 | scatter 散点图 | [charts/scatter.md](../../charts/scatter.md) |

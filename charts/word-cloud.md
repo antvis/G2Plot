@@ -92,6 +92,7 @@ chart.render();
 |---|---|---|
 | 按类别分组着色 | `encode.color` 绑定分类字段，`scale.color.range` 指定色板并开启 `legend` | [grouped-category.ts](../examples/word-cloud/grouped-category.ts) |
 | 矩形螺旋与旋转控制 | `layout.spiral: 'rectangular'` + `layout.rotate` 确定性返回 `0` / `90` 度 | [custom-spiral.ts](../examples/word-cloud/custom-spiral.ts) |
+| 图片遮罩 | `layout.imageMask` 传入图片 URL、Base64 / Data URL 或 `HTMLImageElement`，按遮罩轮廓排布词语 | [image-mask.ts](../examples/word-cloud/image-mask.ts) |
 
 ## 样式自定义
 
@@ -101,16 +102,19 @@ chart.render();
 | 调整词语间距 | `layout: { padding: 4 }` |
 | 切换螺旋排布形状 | `layout: { spiral: 'archimedean' \| 'rectangular' }` |
 | 控制文字旋转角度 | `layout: { rotate: (_d, i) => (i % 4 === 1 ? 90 : 0) }`（或固定 `() => 0` 全部水平） |
+| 按图片轮廓排布（遮罩） | `layout: { imageMask: '...' }`（支持 URL、Base64 / Data URL、`HTMLImageElement`） |
 | 按分类自定义色板 | `encode: { color: 'category' }` + `scale: { color: { range: ['#1D4ED8', '#0F766E', '#D97706'] } }` |
 | 字体与字重 | `style: { fontFamily: 'sans-serif', fontWeight: 600 }` |
 
 ## 易错点
 
 1. **禁止使用 G2Plot v2 `WordCloud` API**：不能写 `new WordCloud(container, { wordField, weightField, wordStyle })`，G2 v5 统一使用 `new Chart({ container: 'container', autoFit: true })` 搭配 `chart.options({ type: 'wordCloud', ... })`。
-2. **字段映射必须写 `encode.text` 与 `encode.value`**：若数据字段不是默认的 `text` 和 `value`（例如 `word` / `count` 或 `tag` / `mentions`），必须通过 `encode: { text: 'word', value: 'count' }` 映射，否则布局引擎读取不到权重会导致字号失效或无法渲染。
-3. **布局参数写在 `layout` 下而非 `wordStyle`**：字号范围 `fontSize: [min, max]`、间距 `padding`、螺旋形状 `spiral` 与旋转 `rotate` 属于 `layout` 配置，不是 `style` 或 `wordStyle`。
+2. **字段映射必须写 `encode.text` 与 `encode.value`，并避免字段名 `tag` 冲突**：若数据字段不是默认的 `text` 和 `value`（例如 `word` / `count` 或 `label` / `mentions`），必须通过 `encode: { text: 'word', value: 'count' }` 映射，否则布局引擎读取不到权重会导致字号失效或无法渲染。此外，G2 v5 `wordCloud` 内部默认将 `encode.shape` 设为 `'tag'`，如果数据中直接有名为 `tag` 的字段会与形状通道冲突，导致字号缩小与旋转失效；建议改名为 `word` / `label`，若必须保留 `tag` 字段名，需显式设置 `encode: { shape: { type: 'constant', value: 'tag' } }` 或 `encode: { shape: () => 'tag' }`。
+3. **布局参数写在 `layout` 下而非 `wordStyle`**：字号范围 `fontSize: [min, max]`、间距 `padding`、螺旋形状 `spiral`、旋转 `rotate` 与图片遮罩 `imageMask` 属于 `layout` 配置，不是 `style` 或 `wordStyle`。
 4. **词数过多或最大字号过大导致词语被丢弃**：词云布局会在画布内逐个碰撞放置，若词数超过 80 或 `fontSize` 上限过大（如 `[20, 84]`），部分词语会因无法放入画布而被静默跳过。建议先过滤低频长尾词，并将字号上限控制在 `40~56` 左右。
 5. **全词着色时记得关闭图例**：当 `encode.color` 绑定到词语字段（每词一色）时，默认图例会列出几十个词项占满画布，应显式设置 `legend: false`；仅按真实业务分类着色时才开启图例。
+6. **连续色板避免接近白底的浅色端点**：白底画布下使用 `palette: 'blues'` 时，低值端会落到接近白色的 `#f7fbff`，导致低频词几乎不可读；建议改用 `scale.color.range: ['#3B82F6', '#1E3A8A']` 显式指定有足够对比度的起止色。
+7. **`layout.imageMask` 像素语义与加载要求**：G2 v5 底层将接近纯白（`R/G/B >= 250`）的像素视为**禁放区**，非白色像素（如黑色 `#000000`）才是**可放词区域**；使用内嵌 SVG Data URL 时需声明明确的整数 `width` / `height`，使用远程图片 URL 时需确保服务端支持 CORS（`crossOrigin = 'anonymous'`）。
 
 ## 完整案例
 
@@ -118,4 +122,5 @@ chart.render();
 |---|---|---|
 | [basic.ts](../examples/word-cloud/basic.ts) | AI Agent 技术栈高频关键词基础词云 | `type: 'wordCloud'`、`encode: { text, value, color }`、`layout.fontSize`、`legend: false` |
 | [grouped-category.ts](../examples/word-cloud/grouped-category.ts) | 按技术分层分组着色的词云 | `encode.color: 'category'`、`scale.color.range`、`legend.color.position: 'top'`、自定义 `tooltip` |
-| [custom-spiral.ts](../examples/word-cloud/custom-spiral.ts) | 矩形螺旋布局与 0°/90° 旋转词云 | 前置过滤低频词、`layout.spiral: 'rectangular'`、`layout.rotate` 确定性函数、`palette: 'blues'` |
+| [custom-spiral.ts](../examples/word-cloud/custom-spiral.ts) | 矩形螺旋布局与 0°/90° 旋转词云 | 前置过滤低频词、`layout.spiral: 'rectangular'`、`layout.rotate` 确定性函数、`scale.color.range` |
+| [image-mask.ts](../examples/word-cloud/image-mask.ts) | 自包含 SVG 图片遮罩词云 | `layout.imageMask`（内嵌 SVG Data URL）、白底黑形轮廓、`encode.color: 'group'`、零外部请求 |

@@ -9,23 +9,23 @@
 import { Chart } from '@antv/g2';
 
 const rawFeedbackTags = [
-  { tag: '响应速度', mentions: 132 },
-  { tag: '工具调用准确', mentions: 118 },
-  { tag: '上下文记忆', mentions: 104 },
-  { tag: '报错信息清晰', mentions: 92 },
-  { tag: '多轮追问', mentions: 86 },
-  { tag: '文档示例', mentions: 79 },
-  { tag: '权限审批', mentions: 71 },
-  { tag: '导出报表', mentions: 65 },
-  { tag: '流式输出', mentions: 58 },
-  { tag: '移动端适配', mentions: 52 },
-  { tag: '快捷键', mentions: 45 },
-  { tag: '暗色主题', mentions: 39 },
-  { tag: '中文分词', mentions: 34 },
-  { tag: '超时重试', mentions: 28 },
-  { tag: 'Webhook', mentions: 22 },
-  { tag: '偶发抖动', mentions: 12 },
-  { tag: '冷启动', mentions: 9 },
+  { word: '响应速度', mentions: 132 },
+  { word: '工具调用准确', mentions: 118 },
+  { word: '上下文记忆', mentions: 104 },
+  { word: '报错信息清晰', mentions: 92 },
+  { word: '多轮追问', mentions: 86 },
+  { word: '文档示例', mentions: 79 },
+  { word: '权限审批', mentions: 71 },
+  { word: '导出报表', mentions: 65 },
+  { word: '流式输出', mentions: 58 },
+  { word: '移动端适配', mentions: 52 },
+  { word: '快捷键', mentions: 45 },
+  { word: '暗色主题', mentions: 39 },
+  { word: '中文分词', mentions: 34 },
+  { word: '超时重试', mentions: 28 },
+  { word: 'Webhook', mentions: 22 },
+  { word: '偶发抖动', mentions: 12 },
+  { word: '冷启动', mentions: 9 },
 ];
 
 const data = rawFeedbackTags.filter((item) => item.mentions >= 20);
@@ -39,13 +39,13 @@ chart.options({
   type: 'wordCloud',
   data,
   encode: {
-    text: 'tag',
+    text: 'word',
     value: 'mentions',
     color: 'mentions',
   },
   scale: {
     color: {
-      palette: 'blues',
+      range: ['#3B82F6', '#1E3A8A'],
     },
   },
   layout: {
@@ -56,7 +56,7 @@ chart.options({
   },
   legend: false,
   tooltip: {
-    title: (d: { tag: string }) => d.tag,
+    title: (d: { word: string }) => d.word,
     items: [{ field: 'mentions', name: '提及次数' }],
   },
   style: {

@@ -24,6 +24,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 - [Hybrid RAG 混合检索策略评测报告](../../scenarios/rag-hybrid-retrieval-eval.md)：按查询类别对比 BM25、Dense 向量与 Hybrid RRF 的 Recall@5、MRR@5、P95 延迟与未命中根因。
 - [PID 参数选型与超调边界复核](../../scenarios/pid-step-response-selection.md)：在超调上限内选出调节最快的参数，用阶跃响应和峰值采样复核临界判定。
 - [末班车等几分钟？](../../scenarios/last-train-connection.md)：用两次换乘的时间窗口比较发车方案，逐组核对多等一分钟让谁赶上、谁错过。
+- [食堂窗口午餐需求压力诊断](../../scenarios/canteen-queue-peak-diagnosis.md)：按 15 分钟和窗口拆分午餐模拟交易，从全店热力图和各窗口需求压力比找出优先现场核对的窗口与时段。
 
 ## 选型决策树
 

@@ -27,6 +27,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 - [末班车等几分钟？](../../scenarios/last-train-connection.md)：用两次换乘的时间窗口比较发车方案，逐组核对多等一分钟让谁赶上、谁错过。
 - [子代理路由 LoRA 微调实验复盘](../../scenarios/lora-routing-guard-tradeoff.md)：串联训练收敛曲线、分维度匹配率/泄露率切换、错误类型计数对照与延迟观测，定位残余失败样本。
 - [食堂窗口午餐需求压力诊断](../../scenarios/canteen-queue-peak-diagnosis.md)：按 15 分钟和窗口拆分午餐模拟交易，从全店热力图和各窗口需求压力比找出优先现场核对的窗口与时段。
+- [前端路由首屏 JS 预算诊断](../../scenarios/bundle-chunk-budget-triage.md)：比较拆包前后的路由首屏成本，沿静态依赖核对超预算页面和延后导出的代价。
 
 ## 选型决策树
 

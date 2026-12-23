@@ -1,6 +1,6 @@
 ---
 name: g2plot-v3
-description: G2Plot v3 可视化组件库，提示词即组件。当用户需要创建、绘制 AntV G2 图表（折线图、柱状图、饼图、面积图、散点图、双轴图、雷达图、热力图、漏斗图、箱线图等）时使用本 skill。提供 G2 v5 出码规范、图表选型决策、可运行案例与 v4→v5 防幻觉对照。
+description: G2Plot v3 可视化组件库，提示词即组件。当用户需要创建、绘制 AntV G2 图表（折线图、柱状图、饼图、面积图、散点图、双轴图、雷达图、热力图、漏斗图、箱线图、K 线图等）时使用本 skill。提供 G2 v5 出码规范、图表选型决策、可运行案例与 v4→v5 防幻觉对照。
 ---
 
 # G2Plot v3
@@ -27,6 +27,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 
 | 用户想表达 | 数据特征 | 组件 | 提示词文件 |
 |---|---|---|---|
+| 开高低收行情、K 线及量价组合 | 时间 + 开盘/最高/最低/收盘价，可选成交量、均值与范围 | stock K 线图 | [charts/stock.md](../../charts/stock.md) |
 | 趋势变化、走势 | 时间/有序 x + 数值 y | line 折线图 | [charts/line.md](../../charts/line.md) |
 | 多系列趋势对比 | x + y + 系列字段 | line（color 分组） | [charts/line.md](../../charts/line.md) |
 | 同一指标按组分面比较 | 一个或两个分类分区 + 各面板同口径数据 | facet 分面图 | [charts/facet.md](../../charts/facet.md) |

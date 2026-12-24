@@ -2,6 +2,7 @@
  * 校园网连接质量监控仪表盘
  * 场景：用一周的模拟校园网断连记录，找出断连最集中的时段和连接成功率最低的 AP 区域
  * 要点：热力图看全校分时段断连分布，条形图比各 AP 区域的连接成功率，明细表给出优先排查建议；
+ *       另附教学楼 AP 周三对照样本，用同时间尝试/失败与全校基线对比时序差异；
  *       数据为模拟记录，不代表任何学校的真实网络质量
  */
 import { Chart } from '@antv/g2';
@@ -81,11 +82,41 @@ export function apSummary(records: readonly DisconnectRecord[]) {
   });
 }
 
+/**
+ * 对照样本：教学楼 AP 在周三逐时段的模拟连接尝试与失败，以及同时间全校基线。
+ * 与上方 224 条断连记录分开口径，不混算；成功率 = 1 - 失败 ÷ 尝试。
+ */
+const CONTRAST = [
+  { slot: '08:00', attempts: 820, failures: 74, baselineAttempts: 2400, baselineFailures: 72 },
+  { slot: '10:00', attempts: 860, failures: 69, baselineAttempts: 2600, baselineFailures: 78 },
+  { slot: '12:00', attempts: 420, failures: 13, baselineAttempts: 3200, baselineFailures: 128 },
+  { slot: '14:00', attempts: 780, failures: 39, baselineAttempts: 2800, baselineFailures: 98 },
+  { slot: '16:00', attempts: 640, failures: 26, baselineAttempts: 3000, baselineFailures: 120 },
+  { slot: '19:00', attempts: 180, failures: 4, baselineAttempts: 5200, baselineFailures: 364 },
+  { slot: '21:00', attempts: 120, failures: 3, baselineAttempts: 6100, baselineFailures: 549 },
+  { slot: '23:00', attempts: 60, failures: 1, baselineAttempts: 4300, baselineFailures: 344 },
+] as const;
+
+/** 对照口径：教学楼 AP 成功率与同时间全校基线成功率，差值以百分点计。 */
+export function contrastSummary() {
+  return CONTRAST.map((row) => {
+    const successRate = 1 - row.failures / row.attempts;
+    const baselineRate = 1 - row.baselineFailures / row.baselineAttempts;
+    return { ...row, successRate, baselineRate, diffPp: (successRate - baselineRate) * 100 };
+  });
+}
+
 const formatInt = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 }).format;
 const formatPercent = new Intl.NumberFormat('zh-CN', {
   style: 'percent',
   maximumFractionDigits: 0,
 }).format;
+const formatPercent1 = new Intl.NumberFormat('zh-CN', {
+  style: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+}).format;
+const formatPp = (value: number) => (value > 0 ? '+' : '') + value.toFixed(1) + ' 个百分点';
 
 const css = `
 .campus-wifi { --ink:#1c2733; --muted:#5a6b7a; --paper:#fff; --border:#d7e0e8; --bad:#b3471f; --good:#2f6b4f;
@@ -103,6 +134,8 @@ const css = `
 .campus-wifi .charts { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
 .campus-wifi .panel { min-width:0; border:1px solid var(--border); padding:14px; background:var(--paper); border-radius:12px; }
 .campus-wifi .figure-chart { height:320px; min-width:0; }
+.campus-wifi .contrast { margin-top:12px; }
+.campus-wifi .contrast-chart { height:280px; min-width:0; }
 .campus-wifi .metric-label { font-size:.875rem; color:var(--muted); }
 .campus-wifi .metric-value { font-size:clamp(20px,2.4vw,28px); line-height:1.2; font-weight:750; overflow-wrap:anywhere; margin-top:4px; }
 .campus-wifi .metric-note { font-size:.8125rem; color:var(--muted); margin-top:2px; }
@@ -189,6 +222,52 @@ function detailPanel(summaries: ReturnType<typeof apSummary>) {
   return panel;
 }
 
+function contrastPanel(rows: ReturnType<typeof contrastSummary>) {
+  const worst = rows.reduce((best, row) => (row.successRate < best.successRate ? row : best), rows[0]);
+  const baselineWorst = rows.reduce((best, row) => (row.baselineRate < best.baselineRate ? row : best), rows[0]);
+  const panel = element('section', 'panel contrast');
+  panel.append(
+    element('h2', '', '对照例子：教学楼 AP 的时序和全校不一样'),
+    element('p', '', '周三教学楼 AP 成功率最低在 ' + worst.slot + '（' + formatPercent1(worst.successRate) +
+      '，尝试 ' + formatInt(worst.attempts) + ' 次、失败 ' + formatInt(worst.failures) + ' 次），比同时间全校基线 ' +
+      formatPercent1(worst.baselineRate) + ' 低 ' + Math.abs(worst.diffPp).toFixed(1) +
+      ' 个百分点；全校基线最低却在 ' + baselineWorst.slot + '（' + formatPercent1(baselineWorst.baselineRate) +
+      '）。只盯全校晚高峰会漏掉教学楼上午上课时段的问题，排查应按区域自己的时序排。'),
+    element('p', 'caption', '模拟对照样本，与上方 224 条断连记录分开口径，不混算；成功率 = 1 - 失败 ÷ 尝试，差值以百分点计'),
+  );
+  const container = element('div', 'contrast-chart');
+  container.setAttribute('role', 'img');
+  container.setAttribute('aria-label', '教学楼 AP 与全校基线周三逐时段连接成功率折线图；下方表格提供等价数值');
+  panel.append(container);
+  const scroll = element('div', 'table-scroll');
+  scroll.tabIndex = 0;
+  scroll.setAttribute('role', 'region');
+  scroll.setAttribute('aria-label', '教学楼 AP 对照样本明细，可横向滚动');
+  const table = element('table');
+  table.append(element('caption', '', '周三逐时段教学楼 AP 尝试、失败、成功率与同时间全校基线成功率'));
+  const head = table.createTHead().insertRow();
+  for (const label of ['时段', '教学楼尝试（次）', '教学楼失败（次）', '教学楼成功率', '全校基线成功率', '差值']) {
+    const th = element('th', '', label);
+    th.scope = 'col';
+    head.append(th);
+  }
+  const tbody = table.createTBody();
+  for (const row of rows) {
+    const tr = tbody.insertRow();
+    const label = element('th', '', row.slot);
+    label.scope = 'row';
+    tr.append(label);
+    tr.append(element('td', 'number', formatInt(row.attempts)));
+    tr.append(element('td', 'number', formatInt(row.failures)));
+    tr.append(element('td', row.diffPp < 0 ? 'number bad' : 'number good', formatPercent1(row.successRate)));
+    tr.append(element('td', 'number', formatPercent1(row.baselineRate)));
+    tr.append(element('td', row.diffPp < 0 ? 'number bad' : 'number good', formatPp(row.diffPp)));
+  }
+  scroll.append(table);
+  panel.append(scroll);
+  return { panel, container };
+}
+
 export function mount(container: HTMLElement) {
   const summaries = apSummary(RECORDS).sort((a, b) => a.successRate - b.successRate);
   const worst = summaries[0];
@@ -219,7 +298,9 @@ export function mount(container: HTMLElement) {
   const heatPanel = chartPanel('全校分时段断连（次 / 2 小时）', '行是星期，列是时段；颜色越深表示全校合计断连次数越多');
   const barPanel = chartPanel('各 AP 区域连接成功率', '模拟连接成功率，虚线为 90% 排查阈值');
   charts.append(heatPanel.figure, barPanel.figure);
-  root.append(styles, header, metrics, charts, advicePanel(worst), detailPanel(summaries));
+  const contrastRows = contrastSummary();
+  const contrast = contrastPanel(contrastRows);
+  root.append(styles, header, metrics, charts, advicePanel(worst), detailPanel(summaries), contrast.panel);
   container.append(root);
 
   const heatChart = new Chart({ container: heatPanel.container, autoFit: true });
@@ -284,8 +365,48 @@ export function mount(container: HTMLElement) {
     legend: false,
   });
 
+  const contrastData = contrastRows.flatMap((row) => [
+    { slot: row.slot, series: '教学楼 AP', rate: row.successRate },
+    { slot: row.slot, series: '全校基线', rate: row.baselineRate },
+  ]);
+  const contrastChart = new Chart({ container: contrast.container, autoFit: true });
+  contrastChart.options({
+    type: 'view',
+    axis: { x: { title: false }, y: { title: '连接成功率', labelFormatter: (v: number) => formatPercent(v) } },
+    children: [
+      {
+        type: 'line',
+        data: contrastData,
+        encode: { x: 'slot', y: 'rate', color: 'series' },
+        scale: {
+          x: { domain: [...SLOTS] },
+          y: { domain: [0.88, 1], nice: false },
+          color: { domain: ['教学楼 AP', '全校基线'], range: ['#b3471f', '#2f6b4f'] },
+        },
+        style: { lineWidth: 2 },
+        tooltip: {
+          title: 'slot',
+          items: [{ field: 'rate', name: '成功率', valueFormatter: (v: number) => formatPercent1(v) }],
+        },
+      },
+      {
+        type: 'point',
+        data: contrastData,
+        encode: { x: 'slot', y: 'rate', color: 'series' },
+        scale: {
+          x: { domain: [...SLOTS] },
+          y: { domain: [0.88, 1], nice: false },
+          color: { domain: ['教学楼 AP', '全校基线'], range: ['#b3471f', '#2f6b4f'] },
+        },
+        style: { r: 3 },
+        tooltip: false,
+      },
+    ],
+    legend: { color: { position: 'top' } },
+  });
+
   let destroyed = false;
-  const ready = Promise.all([heatChart.render(), barChart.render()]).then(() => {
+  const ready = Promise.all([heatChart.render(), barChart.render(), contrastChart.render()]).then(() => {
     if (!destroyed) root.dataset.ready = 'true';
   }).catch((error: unknown) => {
     if (destroyed) return;
@@ -301,6 +422,7 @@ export function mount(container: HTMLElement) {
       destroyed = true;
       heatChart.destroy();
       barChart.destroy();
+      contrastChart.destroy();
       root.remove();
     },
   };

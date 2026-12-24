@@ -56,6 +56,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 | 流程转化 | 阶段 + 数值 | funnel 漏斗图 | [charts/funnel.md](../../charts/funnel.md) |
 | 展示高频词、热词权重分布 | 词语文本 + 非负权重数值 | word-cloud 词云图 | [charts/word-cloud.md](../../charts/word-cloud.md) |
 | 双向往来、允许成环的多方流转关系 | source/target/value（4~12 个节点，可有回跳/双向边） | chord 弦图 | [charts/chord.md](../../charts/chord.md) |
+| 集合交集、重叠与并集关系 | sets 数组 + 各集合/交集 size（2~4 个集合） | venn 韦恩图 | [charts/venn.md](../../charts/venn.md) |
 
 选型拿不准时，读对应 `charts/<chart>.md` 的「何时使用 / 何时不用」小节。
 

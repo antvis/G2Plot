@@ -169,11 +169,11 @@ function summaryCard(label: string, value: string, note: string) {
   return panel;
 }
 
-function chartPanel(title: string, description: string) {
+function chartPanel(title: string, description: string, ariaNote = '下方表格提供等价数值') {
   const figure = element('section', 'panel');
   const container = element('div', 'figure-chart');
   container.setAttribute('role', 'img');
-  container.setAttribute('aria-label', title + '；' + description + '；下方表格提供等价数值');
+  container.setAttribute('aria-label', title + '；' + description + '；' + ariaNote);
   figure.append(element('h2', '', title), element('p', 'caption', description), container);
   return { figure, container };
 }
@@ -295,7 +295,11 @@ export function mount(container: HTMLElement) {
     ), '19:00—23:00 三个时段的断连占全周比例'),
   );
   const charts = element('div', 'charts');
-  const heatPanel = chartPanel('全校分时段断连（次 / 2 小时）', '行是星期，列是时段；颜色越深表示全校合计断连次数越多');
+  const heatPanel = chartPanel(
+    '全校分时段断连（次 / 2 小时）',
+    '行是星期，列是时段；颜色越深表示全校合计断连次数越多',
+    '各格标注具体断连次数；下方明细表提供各 AP 区域汇总',
+  );
   const barPanel = chartPanel('各 AP 区域连接成功率', '模拟连接成功率，虚线为 90% 排查阈值');
   charts.append(heatPanel.figure, barPanel.figure);
   const contrastRows = contrastSummary();
@@ -333,7 +337,14 @@ export function mount(container: HTMLElement) {
   barChart.options({
     type: 'view',
     coordinate: { transform: [{ type: 'transpose' }] },
-    axis: { x: { title: false, labelAutoHide: false }, y: { title: '连接成功率' } },
+    axis: {
+      x: { title: false, labelAutoHide: false },
+      y: {
+        title: '连接成功率',
+        labelAutoRotate: false,
+        labelFormatter: (value: number | string) => formatPercent(Number(value)),
+      },
+    },
     children: [
       {
         type: 'interval',

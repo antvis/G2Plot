@@ -53,6 +53,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 | 组间分布对比 | 类别 + 每类多个观测值 | box 箱线图 | [charts/box.md](../../charts/box.md) |
 | 比较各组的分布形状、偏态或多峰 | 类别 + 每类多个观测值 | violin 小提琴图 | [charts/violin.md](../../charts/violin.md) |
 | 组织归属、目录层级、分类路径 | 单根树，每个非根节点只有一个父节点 | tree 树图 | [charts/tree.md](../../charts/tree.md) |
+| 按深度对齐的层级数值分配、预算/成本分层占比（冰柱图/矩形分区） | 树根数组，节点含 children 与各层显式数值 | partition 矩形分区图 | [charts/partition.md](../../charts/partition.md) |
 | 流程转化 | 阶段 + 数值 | funnel 漏斗图 | [charts/funnel.md](../../charts/funnel.md) |
 | 展示高频词、热词权重分布 | 词语文本 + 非负权重数值 | word-cloud 词云图 | [charts/word-cloud.md](../../charts/word-cloud.md) |
 | 双向往来、允许成环的多方流转关系 | source/target/value（4~12 个节点，可有回跳/双向边） | chord 弦图 | [charts/chord.md](../../charts/chord.md) |

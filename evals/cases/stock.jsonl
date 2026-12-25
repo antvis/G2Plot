@@ -1,0 +1,10 @@
+{"id":"stock-basic","prompt":"用 G2 v5 画 K 线，字段是 time、start、max、min、end，要求同时呈现开高低收。","groundTruth":"使用 Chart + view；link 的 y 映射 [min,max]，interval 的 y 映射 [start,end]；x 映射 time；两层共用价格比例尺，不能使用 G2Plot v2 的 Stock 类。"}
+{"id":"stock-trend-order","prompt":"K 线用红涨绿跌灰色不变，图例依次为下跌、不变、上涨。","groundTruth":"比较本周期 end 和 start；显式 color domain 为 [下跌,不变,上涨]，range 按绿、灰、红对应；影线与实体颜色一致。"}
+{"id":"stock-flat","prompt":"K 线数据中有 start 等于 end 的交易日，请让该日仍显示灰色实体横线。","groundTruth":"颜色分类覆盖不变；interval 使用 minHeight:1 或等效显示方式，保留真实开收数值，不能人为改价格。"}
+{"id":"stock-custom-style","prompt":"基于 stock 案例自定义涨跌颜色，上涨空心、下跌实心，网格虚线，并加粗影线和实体描边。","groundTruth":"参照 custom-style.ts；hollowRise=true、hollowFall=false 或等效回调；fill、stroke 对应涨跌颜色；白色背景用白色填充遮住影线；gridLineDash、link/interval 的 lineWidth 分别配置。"}
+{"id":"stock-provided-mean","prompt":"我的行情每条数据已有 mean，请在 K 线上加一条均值线，直接使用 mean，不要自行计算 MA。","groundTruth":"line 的 y 映射 mean，与 K 线共用价格轴；不计算 MA5/MA10；tooltip 显式命名均值，不能叫 down/up。"}
+{"id":"stock-range","prompt":"每条行情有 range:[下界,上界] 和 mean，在 K 线后面加蓝色半透明范围区域，叠加黄色均值线。","groundTruth":"area 的 y 映射 range，fillOpacity 约0.3，先于 K 线绘制；link/interval 绘制 OHLC，line 映射传入 mean；共用价格轴，不自行生成区间或假定它是布林带。"}
+{"id":"stock-volume","prompt":"字段包含 time/start/max/min/end/volumn/money，请上下分区绘制 K 线和成交量。","groundTruth":"参照 with-volume.ts，一个 Chart 用 spaceFlex 上下排列价格和成交量 view，并提供共享图例；共享数据与完整时间域；上图 OHLC，下图 interval 的 y 为 volumn；数值轴独立，不缩放成交量塞入价格轴，不把 money 当成交量；容器有明确高度。"}
+{"id":"stock-volume-legend","prompt":"用一个 Chart 上下分区展示 K 线与成交量。点击顶部涨跌图例时，两个面板同步筛选；恢复时也同步，日期保持对齐。","groundTruth":"参照 with-volume.ts，spaceFlex 内使用独立 legends 共享图例和两个 view；legends 配置与两图一致的 color domain/range，子图 legend:false；利用共享图例内置筛选联动两图，无需重复转发事件；两个面板保持同一完整日期域和横向绘图区。"}
+{"id":"stock-full-date","prompt":"K 线的 time 是乱序的 YYYY-MM-DD，按日期排序，横轴只显示一个 time 标题，完整日期竖排，纵轴不显示名称单位。","groundTruth":"先排序并使用有序日期域；保留完整年月日，不 slice(5)；labelTransform rotate(90)，关闭自动旋转，x.title 为 time，y.title=false。"}
+{"id":"stock-volume-field","prompt":"成交量字段沿用官方 volumn，money 是成交额。请给 K 线加成交量柱，tooltip 展示真实成交量。","groundTruth":"encode.y 和 tooltip.field 都使用 volumn，不能写成不存在的 volume；保留原始成交量数值，与价格独立比例尺；单位按数据说明确定，不能猜测股或手。"}

@@ -69,6 +69,7 @@ chart.options({
   interaction: {
     tooltip: {
       shared: true,
+      groupName: false,
     },
   },
   children: [
@@ -76,11 +77,19 @@ chart.options({
       type: 'area',
       encode: { y: 'range' },
       style: { fillOpacity: 0.3, fill: '#64b5f6' },
+      tooltip: {
+        title: 'time',
+        items: [
+          (d: StockDatum) => ({ name: '区间下界', value: d.range[0].toFixed(2) }),
+          (d: StockDatum) => ({ name: '区间上界', value: d.range[1].toFixed(2) }),
+        ],
+      },
       animate: false,
     },
     {
       type: 'link',
       encode: { y: ['min', 'max'], color: trend },
+      tooltip: false,
       animate: {
         enter: { type: 'waveIn' },
       },
@@ -111,7 +120,10 @@ chart.options({
       type: 'line',
       encode: { y: 'mean' },
       style: { stroke: '#FACC14' },
-      tooltip: { title: 'time', items: [{ field: 'mean', name: '均值' }] },
+      tooltip: {
+        title: 'time',
+        items: [{ field: 'mean', name: '均值', valueFormatter: (v: number) => v.toFixed(2) }],
+      },
     },
   ],
 });

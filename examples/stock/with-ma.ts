@@ -70,6 +70,7 @@ chart.options({
     y: { title: false },
   },
   legend: { color: { position: 'top' } },
+  interaction: { tooltip: { groupName: false } },
   children: [
     {
       type: 'link',

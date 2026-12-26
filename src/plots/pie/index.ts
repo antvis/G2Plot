@@ -5,6 +5,7 @@ import { processIllegalData } from '../../utils';
 import { adaptor, pieAnnotation } from './adaptor';
 import { DEFAULT_OPTIONS } from './contants';
 import './interactions';
+import './shape';
 import { PieOptions } from './types';
 import { isAllZero } from './utils';
 

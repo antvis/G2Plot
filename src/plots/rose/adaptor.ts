@@ -23,7 +23,7 @@ function geometry(params: Params<RoseOptions>): Params<RoseOptions> {
         interval: {
           style: sectorStyle,
           color,
-          shape: shape,
+          shape: shape || 'rose',
         },
       },
     })

@@ -4,6 +4,7 @@ import { NODE_ANCESTORS_FIELD } from '../../utils/hierarchy/util';
 import { adaptor } from './adaptor';
 import { DEFAULT_OPTIONS, SUNBURST_ANCESTOR_FIELD, SUNBURST_PATH_FIELD } from './constant';
 import './interactions';
+import './shape';
 import { SunburstOptions } from './types';
 
 export type { SunburstOptions };

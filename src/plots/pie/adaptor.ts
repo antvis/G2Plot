@@ -38,7 +38,7 @@ function geometry(params: Params<PieOptions>): Params<PieOptions> {
         isStack: true,
         interval: {
           color,
-          shape,
+          shape: shape || 'pie',
           style: pieStyle,
         },
         args: {
@@ -60,7 +60,7 @@ function geometry(params: Params<PieOptions>): Params<PieOptions> {
         isStack: true,
         interval: {
           color,
-          shape,
+          shape: shape || 'pie',
           style: pieStyle,
         },
         args: {

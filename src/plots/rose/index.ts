@@ -2,6 +2,7 @@ import { Adaptor } from '../../core/adaptor';
 import { Plot } from '../../core/plot';
 import { adaptor } from './adaptor';
 import { DEFAULT_OPTIONS } from './constant';
+import './shape';
 import { RoseOptions } from './types';
 
 export type { RoseOptions };

@@ -206,6 +206,37 @@ describe('pie', () => {
     plot.destroy();
   });
 
+  it('render pie when value difference is huge', () => {
+    const pie = new Pie(createDiv(), {
+      width: 400,
+      height: 300,
+      data: [
+        { type: 'Category1', value: 15623893765821.97 },
+        { type: 'Category2', value: 2453.72 },
+      ],
+      angleField: 'value',
+      colorField: 'type',
+      radius: 0.8,
+      animation: false,
+    });
+
+    pie.render();
+
+    const geometry = pie.chart.geometries[0];
+    const elements = geometry.elements;
+    expect(elements.length).toBe(2);
+    // 大扇区应渲染为完整圆形，而不是退化为空白
+    expect(elements[0].getBBox().width).toBeGreaterThan(100);
+    const path = elements[0].shape.attr('path') as any[];
+    expect(path.filter((command) => command[0] === 'A').length).toBeGreaterThanOrEqual(2);
+
+    // 小扇区不可见，但图例仍然保留
+    const legendComponent = pie.chart.getController('legend').getComponents()[0].component;
+    expect(legendComponent.get('items').length).toBe(2);
+
+    pie.destroy();
+  });
+
   it('defaultOptions 保持从 constants 中获取', () => {
     expect(Pie.getDefaultOptions()).toEqual(DEFAULT_OPTIONS);
   });

@@ -4,7 +4,7 @@
 
 ## 何时使用
 
-- **同坐标系叠加多种异构标记**：例如实际值柱状图 + 预测值折线 + 目标参考线、置信区间带 + 中位线 + SLA 红线
+- **同坐标系叠加多种异构标记**：例如实际值柱状图 + 预测值折线 + 目标参考线、四分位带（P25–P75）+ 中位线 + SLA 红线
 - **多视图异构并排/上下联动**：例如左侧季度堆叠柱状图 + 右侧全年占比环形图，共享同一业务色板与主题
 - **需要替代 G2Plot v2 的 `new Mix({ plots: [...] })`**：在 G2 v5 中没有独立 `mix` 类型，而是由组合容器 `view` / `spaceFlex` / `spaceLayer` 表达
 
@@ -120,25 +120,40 @@ chart.render();
 
 | 变体 | 关键改动 | 完整案例 |
 |---|---|---|
-| 置信区间带 + 中位线 + SLA 红线 | `type: 'view'` 内先画 `area`（`encode.y: ['p25', 'p75']`），再叠 `line`、`point` 与 `lineY` | [band-line.ts](../examples/mix/band-line.ts) |
+| 四分位带（P25–P75）+ 中位线 + SLA 红线 | `type: 'view'` 内先画 `area`（`encode.y: ['p25', 'p75']`），再叠 `line`、`point` 与 `lineY` | [band-line.ts](../examples/mix/band-line.ts) |
 | 并排异构多视图（柱 + 环） | `type: 'spaceFlex'` + `direction: 'row'` + `ratio: [3, 2]`，两侧视图共享 `color.domain / range` | [space-flex.ts](../examples/mix/space-flex.ts) |
+| 自由叠层布局（主柱 + 角落小环） | `type: 'spaceLayer'`，主图留出右上留白区（`domain` + 区分色板），小环图用带 `x/y/width/height` 的子 `view` 定位 | [space-layer.ts](../examples/mix/space-layer.ts) |
 
-自由叠层布局（`spaceLayer`）片段示例：
+自由叠层布局（`spaceLayer`）要点见 [space-layer.ts](../examples/mix/space-layer.ts)（主图用 `domain: [0, 420]` 与低饱和单色 `#64748B` 为右上角高对比度三色环图留白，避免遮挡与撞色）：
 
 ```ts-snippet
 chart.options({
   type: 'spaceLayer',
   children: [
-    { type: 'interval', data: monthly, encode: { x: 'month', y: 'sales' } },
+    {
+      type: 'interval',
+      data: monthly,
+      encode: { x: 'month', y: 'sales' },
+      scale: { y: { domain: [0, 420], nice: false } },
+      style: { fill: '#64748B', fillOpacity: 0.72 },
+    },
     {
       type: 'view',
-      x: 420,
-      y: 16,
-      width: 180,
-      height: 160,
-      data: share,
-      coordinate: { type: 'theta', innerRadius: 0.5 },
-      children: [{ type: 'interval', transform: [{ type: 'stackY' }], encode: { y: 'value', color: 'channel' } }],
+      x: 488,
+      y: 28,
+      width: 208,
+      height: 158,
+      data: channelShare,
+      coordinate: { type: 'theta', innerRadius: 0.55 },
+      children: [
+        {
+          type: 'interval',
+          transform: [{ type: 'stackY' }],
+          encode: { y: 'revenue', color: 'channel' },
+          scale: { color: { domain: channels, range: ['#2563EB', '#0F766E', '#D97706'] } },
+          style: { stroke: '#FFFFFF', lineWidth: 2 },
+        },
+      ],
     },
   ],
 });
@@ -170,5 +185,6 @@ chart.options({
 | 案例 | 场景说明 | 关键配置 |
 |---|---|---|
 | [basic.ts](../examples/mix/basic.ts) | 实际销售额柱 + 预测折线 + 达标参考线 | `type: 'view'`、`interval` + `line` + `point` + `lineY`、共享 `y` 轴 |
-| [band-line.ts](../examples/mix/band-line.ts) | P25–P75 响应耗时区间带 + P50 折线 + SLA 阈值线 | `type: 'view'`、`area`（`y: ['p25', 'p75']`）+ `line` + `lineY` |
+| [band-line.ts](../examples/mix/band-line.ts) | P25–P75 响应耗时四分位带 + P50 折线 + SLA 阈值线 | `type: 'view'`、`area`（`y: ['p25', 'p75']`）+ `line` + `lineY` |
 | [space-flex.ts](../examples/mix/space-flex.ts) | 季度渠道收入堆叠柱 + 全年占比环形图并排布局 | `type: 'spaceFlex'`、`direction: 'row'`、`ratio: [3, 2]`、共享色板与单侧图例 |
+| [space-layer.ts](../examples/mix/space-layer.ts) | 全年各月销售额主柱 + 右上留白区渠道占比小环图 | `type: 'spaceLayer'`、`y.domain` 留白防遮挡、灰蓝主柱与三色高对比环图 |

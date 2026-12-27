@@ -1,4 +1,3 @@
-import { IElement, IGroup } from '@antv/g-base';
 import { Action, Element, Util } from '@antv/g2';
 import { isEqual } from '@antv/util';
 import { transform } from '../../../../utils/matrix';
@@ -24,21 +23,10 @@ export class PieLegendAction extends Action {
     return [];
   }
 
-  /**
-   * 获取激活的标签
-   */
-  private getActiveElementLabels(): (IElement | IGroup)[] {
-    const view = this.context.view;
-    const elements = this.getActiveElements();
-    const labels = view.geometries[0].labelsContainer.getChildren();
-    return labels.filter((label) => elements.find((ele) => isEqual(ele.getData(), label.get('data'))));
-  }
-
   protected transfrom(offset: number = 7.5) {
     const elements = this.getActiveElements();
-    const elementLabels = this.getActiveElementLabels();
-    elements.forEach((element, idx) => {
-      const labelShape = elementLabels[idx];
+    const labels = this.context.view.geometries[0].labelsContainer.getChildren();
+    elements.forEach((element) => {
       const coordinate = element.geometry.coordinate;
       if (coordinate.isPolar && coordinate.isTransposed) {
         const { startAngle, endAngle } = Util.getAngle(element.getModel(), coordinate);
@@ -47,7 +35,9 @@ export class PieLegendAction extends Action {
         const x = r * Math.cos(middleAngle);
         const y = r * Math.sin(middleAngle);
         element.shape.setMatrix(transform([['t', x, y]]));
-        labelShape.setMatrix(transform([['t', x, y]]));
+        // 同一图例下多个扇区可能共用元素 ID，按扇区的绘制坐标匹配标签。
+        const label = labels.find((item) => isEqual(item.get('origin')?.points, element.getModel().points));
+        label?.setMatrix(transform([['t', x, y]]));
       }
     });
   }

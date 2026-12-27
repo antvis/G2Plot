@@ -3,6 +3,7 @@ import InteractionContext from '@antv/g2/lib/interaction/context';
 import { deepMix } from '@antv/util';
 import { Pie } from '../../../../src';
 import { transformStatisticOptions } from '../../../../src/plots/pie/adaptor';
+import { PieLegendAction } from '../../../../src/plots/pie/interactions/actions/legend-active';
 import { StatisticAction } from '../../../../src/plots/pie/interactions/actions/statistic-active';
 import { delay } from '../../../utils/delay';
 import { createDiv } from '../../../utils/dom';
@@ -108,4 +109,44 @@ describe('G2 内置interactions', () => {
   afterAll(() => {
     pie.destroy();
   });
+});
+
+it('pie-legend-active: 同一图例对应多个扇区时，按数据移动标签', async () => {
+  const pie = new Pie(createDiv(), {
+    width: 400,
+    height: 300,
+    data: [
+      { type: 'Asia', value: 10 },
+      { type: 'Asia', value: 20 },
+      { type: 'Europe', value: 30 },
+    ],
+    angleField: 'value',
+    colorField: 'type',
+    label: { type: 'outer', content: '{value}' },
+    animation: false,
+    interactions: [{ type: 'pie-legend-active' }],
+  });
+  pie.render();
+  await delay(0);
+
+  const geometry = pie.chart.geometries[0];
+  const [first, second, other] = geometry.elements;
+  const label = geometry.labelsContainer.getChildren().find((item) => item.get('data').value === 20);
+  const legend = pie.chart.getController('legend').getComponents()[0].component;
+  const context = new InteractionContext(pie.chart);
+  context.event = { target: legend.get('container').findById('-legend-item-Asia-name') };
+  const action = new PieLegendAction(context);
+  const otherMatrix = other.shape.getMatrix();
+
+  action.active();
+  expect(first.shape.getMatrix()).not.toEqual(otherMatrix);
+  expect(first.shape.getMatrix()).not.toEqual(second.shape.getMatrix());
+  expect(label.getMatrix()).toEqual(second.shape.getMatrix());
+  expect(other.shape.getMatrix()).toEqual(otherMatrix);
+
+  action.reset();
+  expect(first.shape.getMatrix()).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  expect(second.shape.getMatrix()).toEqual(first.shape.getMatrix());
+  expect(label.getMatrix()).toEqual(second.shape.getMatrix());
+  pie.destroy();
 });

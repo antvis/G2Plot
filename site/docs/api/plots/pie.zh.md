@@ -140,4 +140,6 @@ piePlot.render();
 
 ### 图表交互
 
+启用 `pie-legend-active` 后，悬停图例项会移出所有对应的扇区。即使部分扇区没有标签，已显示的标签也会随各自的扇区移动。
+
 <embed src="@/docs/common/interactions.zh.md"></embed>

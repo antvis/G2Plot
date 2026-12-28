@@ -70,10 +70,11 @@ export function getSectorPath(
 
 /**
  * 根据归一化后的图形顶点和坐标系，计算扇形 path
+ * 仅当扇形接近整圆时返回特殊 path，常规扇区返回 null，由调用方沿用 G2 默认 shape 的 path
  */
-export function getSectorPathFromPoints(points: Point[], coordinate: SectorCoordinate): any[] {
+export function getSectorPathFromPoints(points: Point[], coordinate: SectorCoordinate): any[] | null {
   if (!points || !points.length) {
-    return [];
+    return null;
   }
 
   let minX = points[0].x;
@@ -100,6 +101,9 @@ export function getSectorPathFromPoints(points: Point[], coordinate: SectorCoord
 
   const startAngle = Math.min(angleA, angleB);
   const endAngle = Math.max(angleA, angleB);
+  if (Math.abs(endAngle - startAngle - Math.PI * 2) >= FULL_CIRCLE_EPSILON) {
+    return null;
+  }
   const rawInnerRadius = Math.max(0, Math.min(radiusA, radiusB));
   // 小于 1px 的内圆在图像上无法识别，与 G2 极坐标路径转换保持一致
   const innerRadius = rawInnerRadius < 0.5 ? 0 : rawInnerRadius;

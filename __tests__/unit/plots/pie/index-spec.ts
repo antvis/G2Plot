@@ -237,6 +237,36 @@ describe('pie', () => {
     pie.destroy();
   });
 
+  it('pieStyle: lineCap round keeps rounded ends for regular slices', () => {
+    const data = [
+      { type: 'a', value: 70 },
+      { type: 'b', value: 30 },
+    ];
+    const options = {
+      width: 400,
+      height: 300,
+      data,
+      angleField: 'value',
+      colorField: 'type',
+      radius: 0.8,
+      innerRadius: 0.5,
+      pieStyle: { lineCap: 'round' as const },
+      animation: false,
+    };
+    const pie = new Pie(createDiv(), options);
+    pie.render();
+    const piePaths = pie.chart.geometries[0].elements.map((element) => element.shape.attr('path'));
+    pie.destroy();
+
+    // 对照 G2 内置 rect shape（原始扇形 path）
+    const rectPie = new Pie(createDiv(), { ...options, shape: 'rect' });
+    rectPie.render();
+    const rectPaths = rectPie.chart.geometries[0].elements.map((element) => element.shape.attr('path'));
+    rectPie.destroy();
+
+    expect(piePaths).toEqual(rectPaths);
+  });
+
   it('defaultOptions 保持从 constants 中获取', () => {
     expect(Pie.getDefaultOptions()).toEqual(DEFAULT_OPTIONS);
   });

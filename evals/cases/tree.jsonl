@@ -1,0 +1,12 @@
+{"id":"tree-organization","prompt":"画出总部下属的研发部、销售部以及各自的两个小组，名称直接显示在节点旁，连线表示直属关系。","groundTruth":"使用 G2 v5 tree，以总部为唯一根，children 逐级包含部门和小组，nodeLabels 显示节点名称。"}
+{"id":"tree-catalog","prompt":"把教材目录画成树图，第一章有两节，第二章直接在章下挂一个附录，第一节还要展开两个知识点。","groundTruth":"用嵌套 children 保留分支的真实深度，叶子无需补齐到同一层，根对象通过 data.value 传入 tree。"}
+{"id":"tree-no-metric","prompt":"只有实验室、研究方向和课题名称，没有人数和经费。用树图表达课题归属，不要暗示规模。","groundTruth":"用 tree 表达父子关系，不要求业务数值、面积编码或虚构权重，各节点大小一致。"}
+{"id":"tree-top-down","prompt":"将一棵项目任务分解树画成根在最上方、子任务逐层向下的图，连线端点必须与节点对齐。","groundTruth":"使用 tree，同步调整节点与连线的纵向映射，例如 nodeY 和 linkY 都用递增 range，保证根在上方。"}
+{"id":"tree-radial","prompt":"以博物馆为中心，四个展区分别带两件展品，画径向树，展品名称保持水平。","groundTruth":"使用 tree，将深度映射到半径，横向布局位置映射到角度，根位于中心，节点和连线使用一致的投影，文字水平。"}
+{"id":"tree-radial-seam","prompt":"我的放射状分类树最左和最右两片叶子转一圈后重合了。如何绘制一棵首尾分开的径向树？","groundTruth":"使用 tree，角度取布局的完整归一化域或在角度域预留间隙，不将首末叶节点分别映射到 0 和 2π，连线同步。"}
+{"id":"tree-flat-ids","prompt":"人员表中有 id、parentId 和 name，负责人 parentId 为 null。用三层自包含样例画出人员汇报树。","groundTruth":"按唯一 id 和 parentId 建立 children 嵌套结构，使用单一负责人作为根传入 tree，不能直接将平表当作嵌套树。"}
+{"id":"tree-duplicate-names","prompt":"华东和华南分公司各有一个叫售后的部门，部门 ID 不同，画组织树并保留两个售后节点。","groundTruth":"使用 tree，两家分公司分别持有自己的售后子节点，用不同对象或 ID 区分，不能按显示名去重。"}
+{"id":"tree-order","prompt":"展示课程树，每章下面的小节严格按教学顺序排列，不能按各节课时从多到少排序。","groundTruth":"按教学顺序构造 children，使用 layout.sortBy 保持输入次序或显式按教学顺序排序，避免课时汇总改变顺序。"}
+{"id":"tree-not-treemap","prompt":"给我画文件夹树，虽然文件有字节数，我只想沿线追踪文件属于哪一级目录，不比较面积。","groundTruth":"选 tree 而非 treemap，以文件夹为父节点、文件为叶节点，用连线保留路径，不按文件大小切分矩形。"}
+{"id":"tree-styling","prompt":"画一棵知识分类树，节点深蓝，连接线浅灰，节点上方的名称别被线条穿过。","groundTruth":"使用 tree 的 style.nodeFill 与 style.linkStroke，nodeLabels 显示名称，通过偏移和文字描边或等效方式改善可读性。"}
+{"id":"tree-v5-migration","prompt":"我想用 new Tree 和 chart.source 绘制公司部门树，请改写成容器自适应的 G2 v5 完整示例。","groundTruth":"从 @antv/g2 导入 Chart，开启 autoFit，使用 chart.options 配置 type 为 tree 的内联根数据，再调用 chart.render()，不使用旧接口。"}

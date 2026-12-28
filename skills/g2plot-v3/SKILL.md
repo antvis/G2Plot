@@ -44,8 +44,9 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 | 类别数值对比 | 类别 x + 数值 y | column 柱状图 | [charts/column.md](../../charts/column.md) |
 | 指标卡内浏览短序列的数值高低 | 有序类别 + 非负数值，空间紧凑 | tiny-column 迷你柱形图 | [charts/tiny-column.md](../../charts/tiny-column.md) |
 | 类别数值对比（横向） | 类别多/名称长 | bar 条形图 | [charts/bar.md](../../charts/bar.md) |
+| 每类各占一条环，对比各自数值 | 类别 x + 数值 y（同量纲），希望紧凑表达 | radial-bar 玉珏图 | [charts/radial-bar.md](../../charts/radial-bar.md) |
+| 各类分同一个环，表示整体占比 | 类别 + 数值，合计为 100% | pie 饼图 / 环形图 | [charts/pie.md](../../charts/pie.md) |
 | 左右镜像比较 | 两个同口径组、相同类别、共用零线；或按正负方向堆叠的态度分布 | bidirectional-bar 对称条形图 | [charts/bidirectional-bar.md](../../charts/bidirectional-bar.md) |
-| 占比、构成 | 类别 + 数值 | pie 饼图 | [charts/pie.md](../../charts/pie.md) |
 | 趋势 + 累积量 | 时间 x + 数值 y | area 面积图 | [charts/area.md](../../charts/area.md) |
 | 指标卡内的单系列趋势和量级 | 有序时间 x + 非负数值 y | tiny-area 迷你面积图 | [charts/tiny-area.md](../../charts/tiny-area.md) |
 | 双变量相关性 | 两个数值字段 | scatter 散点图 | [charts/scatter.md](../../charts/scatter.md) |

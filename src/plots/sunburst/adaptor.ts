@@ -25,6 +25,8 @@ import { transformData } from './utils';
 function geometry(params: Params<SunburstOptions>): Params<SunburstOptions> {
   const { chart, options } = params;
   const { color, colorField = SUNBURST_ANCESTOR_FIELD, sunburstStyle, rawFields = [], shape } = options;
+  // 兼容旧版本 treemap，treemap 仍使用默认 polygon 形状
+  const type = get(options, 'type', 'partition');
   const data = transformData(options);
   chart.data(data);
 
@@ -53,7 +55,7 @@ function geometry(params: Params<SunburstOptions>): Params<SunburstOptions> {
         polygon: {
           color,
           style,
-          shape,
+          shape: shape || (type === 'treemap' ? 'polygon' : 'sunburst'),
         },
       },
     })

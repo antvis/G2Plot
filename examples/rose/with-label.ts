@@ -24,6 +24,7 @@ chart.options({
   data,
   coordinate: { type: 'polar', innerRadius: 0.25 },
   encode: { x: 'product', y: 'value', color: 'product' },
+  axis: { y: false },
   labels: [{ text: 'value', position: 'outside', style: { fontSize: 10 } }],
   tooltip: {
     title: 'product',

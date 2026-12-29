@@ -31,6 +31,14 @@ chart.options({
   coordinate: { type: 'polar' },
   encode: { x: 'product', y: 'value', color: 'series' },
   transform: [{ type: 'stackY' }],
+  axis: {
+    y: {
+      zIndex: 1,
+      labelFill: '#262626',
+      labelStroke: '#FFFFFF',
+      labelLineWidth: 3,
+    },
+  },
 });
 
 chart.render();

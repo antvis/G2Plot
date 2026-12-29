@@ -24,6 +24,14 @@ chart.options({
   data,
   coordinate: { type: 'polar' },
   encode: { x: 'product', y: 'value', color: 'product' },
+  axis: {
+    y: {
+      zIndex: 1,
+      labelFill: '#262626',
+      labelStroke: '#FFFFFF',
+      labelLineWidth: 3,
+    },
+  },
 });
 
 chart.render();

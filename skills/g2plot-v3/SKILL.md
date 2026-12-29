@@ -29,6 +29,7 @@ description: G2Plot v3 可视化组件库，提示词即组件。当用户需要
 - [食堂窗口午餐需求压力诊断](../../scenarios/canteen-queue-peak-diagnosis.md)：按 15 分钟和窗口拆分午餐模拟交易，从全店热力图和各窗口需求压力比找出优先现场核对的窗口与时段。
 - [校园网连接质量监控仪表盘](../../scenarios/campus-wifi-quality-dashboard.md)：按星期、时段和 AP 区域拆分模拟断连记录，用热力图和连接成功率找出晚高峰优先排查的区域与时段。
 - [前端路由首屏 JS 预算诊断](../../scenarios/bundle-chunk-budget-triage.md)：比较拆包前后的路由首屏成本，沿静态依赖核对超预算页面和延后导出的代价。
+- [学生错题诊断与复习优先级分析](../../scenarios/mistake-review-priority.md)：按同题连续答错与近期表现排序，将有限复习时间分配给具体知识点和题号。
 
 ## 选型决策树
 

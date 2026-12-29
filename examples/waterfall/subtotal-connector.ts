@@ -1,6 +1,6 @@
 /**
  * 带阶段小计与连接线的瀑布图
- * 场景：活动复盘时先看活动期的净增，再继续看后续变化，需要同时读出每步变动与当前累计值
+ * 场景：活动复盘时先看活动结束时累计，再继续看后续变化，需要同时读出每步变动与当前累计值
  * 要点：小计项按当前累计值画整柱、且不再加进 running；
  *       相邻阶段用 link mark 在同一累计水平上连线（先画线再画柱，线只露出柱间空隙）；
  *       labels 分两条：彩色变动金额 + 灰色「累计」标签
@@ -18,7 +18,7 @@ const steps: GmvStep[] = [
   { stage: '期初 GMV', change: 320, kind: 'start' },
   { stage: '直播带货', change: 180, kind: 'change' },
   { stage: '优惠券核销', change: -60, kind: 'change' },
-  { stage: '活动期小计', change: 0, kind: 'subtotal' },
+  { stage: '活动结束时累计', change: 0, kind: 'subtotal' },
   { stage: '自然流量', change: 75, kind: 'change' },
   { stage: '退货退款', change: -45, kind: 'change' },
   { stage: '期末 GMV', change: 0, kind: 'end' },

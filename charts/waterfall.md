@@ -227,4 +227,4 @@ tooltip: {
 | [with-label.ts](../examples/waterfall/with-label.ts) | 复盘会直接读每一项变动金额 | `labels` 正负号回调、`tooltip.items` 的 `field: 'change'` |
 | [horizontal.ts](../examples/waterfall/horizontal.ts) | 成本构成拆解，类别名长 | `coordinate.transform: transpose`、`labels.position: 'outside'` |
 | [custom-style.ts](../examples/waterfall/custom-style.ts) | 汇报大屏的品牌配色与留白 | `scale.color.range`、`style.radius`、`scale.x.padding`、`title` |
-| [subtotal-connector.ts](../examples/waterfall/subtotal-connector.ts) | 活动复盘：活动期小计后再看后续变化 | `link` 连接线、小计项不参与累计、变动金额与「累计」双 label |
+| [subtotal-connector.ts](../examples/waterfall/subtotal-connector.ts) | 活动复盘：活动结束时累计后再看后续变化 | `link` 连接线、小计项不参与累计、变动金额与「累计」双 label |

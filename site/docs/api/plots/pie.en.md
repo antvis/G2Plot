@@ -141,4 +141,6 @@ Statistical content components. When the innerRadius is greater than 0, the defa
 
 ### Plot Interactions
 
+With `pie-legend-active`, hovering over a legend item moves all slices with that color field value. Each visible label moves with its slice, even when some slices have no label.
+
 <embed src="@/docs/common/interactions.en.md"></embed>

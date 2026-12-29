@@ -6,7 +6,7 @@ import { DEFAULT_OPTIONS } from './constants';
 // register liquid shape
 import './shapes/liquid';
 import { LiquidOptions } from './types';
-import { getLiquidData } from './utils';
+import { getLiquidData, shouldDrawWave } from './utils';
 
 export { addWaterWave } from './shapes/liquid';
 export type { LiquidOptions };
@@ -42,6 +42,11 @@ export class Liquid extends Plot<LiquidOptions> {
       VIEW_LIFE_CIRCLE.BEFORE_CHANGE_DATA,
       Event.fromData(this.chart, VIEW_LIFE_CIRCLE.BEFORE_CHANGE_DATA, null)
     );
+
+    // G2 按子图形的顺序更新样式。水波组出现或消失时，需重建图形以免与轮廓错位。
+    if (shouldDrawWave(this.options.percent) !== shouldDrawWave(percent)) {
+      this.chart.geometries[0]?.clear();
+    }
     this.updateOption({ percent });
 
     this.chart.data(getLiquidData(percent));

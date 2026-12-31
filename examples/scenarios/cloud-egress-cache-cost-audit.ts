@@ -1,10 +1,10 @@
 /**
  * 对象存储与 CDN 回源流量成本优化诊断
- * 场景：面向后端工程师、SRE 与 FinOps 团队，诊断 14 天对象存储出口与 CDN 回源账单突增的根因，
- * 结合回源流量/缓存命中率双指标趋势、路径命中率×回源费用四象限气泡图、区域/资产费用结构堆叠条形图
- * 与优先改造路径清单表，量化各未达标路径提升至 85% SLA 后的月度成本节省。
+ * 场景：面向后端工程师、SRE 与 FinOps 团队，定位 14 天对象存储出口与 CDN 回源异常时段、
+ * 识别高回源费占比区域，并结合路径命中率×回源费用四象限与分级清单估算未达标路径的月度节省潜力。
  * 要点：全部视图与指标由同一份 10 条路径 × 14 天（140 条）自包含日维度记录实时聚合计算；
- * 使用原生 DOM/CSS 与 @antv/g2 v5（autoFit: true + 显式容器高度），支持资产类型联动筛选、
+ * 使用原生 DOM/CSS 与 @antv/g2 v5（autoFit: true + 显式容器高度），将「按月估可省金额排名」与
+ * 「是否优先改造（低命中且 14 天回源费 ≥ ¥10,000）」分开表达，支持资产类型联动筛选、
  * 复用 Chart 实例刷新及安全卸载重挂（unmount -> remount）。
  */
 import { Chart } from '@antv/g2';
@@ -81,7 +81,7 @@ const PATH_DEFINITIONS: readonly PathDefinition[] = [
     path: '/vod/hls/4k-segments/*',
     assetType: '视频切片',
     region: '海外-新加坡',
-    action: '开启分片 Range 回源，分片 TTL 延至 24h',
+    action: '核查分片 TTL 与回源策略，评估开启 Range 回源与延长缓存',
     daily: [
       [18.0, 3.2], [18.0, 3.2], [19.0, 3.4], [19.0, 3.5], [20.0, 3.8], [20.0, 3.8], [21.0, 4.1],
       [30.0, 14.2], [34.0, 17.6], [36.0, 19.4], [35.0, 18.8], [30.0, 14.4], [26.0, 12.2], [24.0, 11.4],
@@ -91,7 +91,7 @@ const PATH_DEFINITIONS: readonly PathDefinition[] = [
     path: '/releases/desktop/v4.8/*',
     assetType: '静态安装包',
     region: '华北-北京',
-    action: '发版前全网预热，启用大文件 Range 回源',
+    action: '核查发版期节点预热覆盖，评估大文件分片 Range 回源',
     daily: [
       [8.0, 1.0], [8.0, 1.0], [8.0, 1.0], [9.0, 1.1], [9.0, 1.1], [10.0, 1.3], [10.0, 1.3],
       [14.0, 3.4], [32.0, 13.8], [38.0, 17.5], [34.0, 15.2], [26.0, 10.6], [18.0, 5.2], [16.0, 3.3],
@@ -101,7 +101,7 @@ const PATH_DEFINITIONS: readonly PathDefinition[] = [
     path: '/vod/live-replay/hd/*',
     assetType: '视频切片',
     region: '华南-深圳',
-    action: '回源过滤随机鉴权 Query，统一缓存键',
+    action: '核查缓存键和响应能否共享（不跳过鉴权，确认用户/租户隔离不受影响）',
     daily: [
       [13.0, 2.2], [13.0, 2.2], [14.0, 2.4], [14.0, 2.4], [15.0, 2.7], [15.0, 2.7], [16.0, 3.0],
       [20.0, 6.8], [21.0, 7.6], [22.0, 8.2], [21.0, 7.8], [18.0, 6.4], [15.0, 5.4], [13.0, 4.6],
@@ -111,7 +111,7 @@ const PATH_DEFINITIONS: readonly PathDefinition[] = [
     path: '/ugc/images/raw-upload/*',
     assetType: '用户上传图片',
     region: '华南-深圳',
-    action: '归一化裁切参数顺序，边缘 WebP 转码缓存',
+    action: '核查图片处理参数缓存键碎片，评估参数归一与边缘转码缓存',
     daily: [
       [10.0, 1.9], [10.0, 1.9], [10.0, 2.0], [11.0, 2.1], [11.0, 2.2], [11.0, 2.3], [11.0, 2.4],
       [12.0, 3.3], [13.0, 3.8], [14.0, 4.2], [13.0, 3.9], [12.0, 3.2], [11.0, 2.7], [11.0, 2.5],
@@ -121,7 +121,7 @@ const PATH_DEFINITIONS: readonly PathDefinition[] = [
     path: '/vod/short-clip/720p/*',
     assetType: '视频切片',
     region: '华东-上海',
-    action: '已达 85% SLA，维持 7d 强缓存与热度监控',
+    action: '已达 85% SLA，维持当前缓存策略与热度监控',
     daily: [
       [24.0, 1.9], [24.0, 1.9], [25.0, 2.0], [25.0, 2.0], [26.0, 2.1], [26.0, 2.1], [26.0, 2.1],
       [27.0, 2.2], [27.0, 2.2], [28.0, 2.3], [27.0, 2.2], [26.0, 2.0], [25.0, 1.9], [24.0, 1.9],
@@ -131,7 +131,7 @@ const PATH_DEFINITIONS: readonly PathDefinition[] = [
     path: '/api/v2/catalog/feed',
     assetType: 'API 动态资源',
     region: '海外-新加坡',
-    action: '移除 Vary: Cookie，按租户配置 5min 缓存',
+    action: '核查缓存键和响应能否共享（确认非用户定制且租户/用户隔离不受影响）',
     daily: [
       [2.8, 0.9], [2.8, 0.9], [3.0, 1.0], [3.0, 1.0], [3.1, 1.1], [3.1, 1.1], [3.2, 1.2],
       [3.5, 1.6], [3.7, 1.7], [3.8, 1.8], [3.6, 1.7], [3.4, 1.5], [3.1, 1.3], [2.9, 1.2],
@@ -287,13 +287,13 @@ export function computeAudit(records: readonly DailyPathRecord[], filter: Filter
     };
   });
 
-  // 按可节省金额降序（次序按回源费用降序）分配改造优先级
+  // 按可节省金额降序（次序按回源费用降序）排列；仅对「优先改造」象限分配 P1..Pn 优先级，与节省金额排名解耦
   const bySavings = [...rawPaths].sort(
     (a, b) => b.savings14dCNY - a.savings14dCNY || b.originCostCNY - a.originCostCNY,
   );
   let nextRank = 1;
   for (const item of bySavings) {
-    if (item.savings14dCNY > 0) {
+    if (item.quadrant === '优先改造') {
       item.priorityRank = nextRank++;
     }
   }
@@ -354,7 +354,9 @@ export function computeAudit(records: readonly DailyPathRecord[], filter: Filter
   const totalCostCNY = edgeCostCNY + originCostCNY;
   const savings14dCNY = bySavings.reduce((sum, p) => sum + p.savings14dCNY, 0);
   const savingsMonthlyCNY = bySavings.reduce((sum, p) => sum + p.savingsMonthlyCNY, 0);
-  const breachPathCount = bySavings.filter((p) => p.hitRate < SLA_HIT_RATE).length;
+  const priorityPathCount = bySavings.filter((p) => p.quadrant === '优先改造').length;
+  const watchPathCount = bySavings.filter((p) => p.quadrant === '低命中观察').length;
+  const breachPathCount = priorityPathCount + watchPathCount;
   const breachDayCount = daily.filter((d) => d.hitRate < SLA_HIT_RATE).length;
   const peakDay = daily.reduce((best, d) => (d.originTB > best.originTB ? d : best), daily[0]);
 
@@ -376,6 +378,8 @@ export function computeAudit(records: readonly DailyPathRecord[], filter: Filter
       originCostShare: totalCostCNY > 0 ? originCostCNY / totalCostCNY : 0,
       savings14dCNY,
       savingsMonthlyCNY,
+      priorityPathCount,
+      watchPathCount,
       breachPathCount,
       breachDayCount,
       peakDay,
@@ -538,22 +542,22 @@ export function mountCloudEgressAudit(container: HTMLElement) {
     <section class="panel">
       <div class="row">
         <div>
-          <h2>优先改造路径清单与收益对账</h2>
-          <p class="sub">假设将未达标路径缓存命中率提升至 85% SLA 目标，按 30/14 系数折算月度预期节省；底部合计行与顶部 KPI 精确一致</p>
+          <h2>路径分级清单与节省潜力对账</h2>
+          <p class="sub">四象限分级区分「优先改造（低命中且回源费 ≥ ¥10,000）」与「低命中观察」，排序可独立按月估节省潜力、回源费或命中率查看；底部合计行与顶部 KPI 精确一致</p>
         </div>
         <label class="sub">排序方式
-          <select class="sort-select" aria-label="改造清单排序方式">
+          <select class="sort-select" aria-label="路径清单排序方式">
             <option value="savings" selected>按月估可节省降序</option>
             <option value="originCost">按 14 天回源费用降序</option>
             <option value="hitRateAsc">按缓存命中率升序</option>
           </select>
         </label>
       </div>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="优先改造路径清单，可横向滚动">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="路径分级清单与节省潜力对账，可横向滚动">
         <table>
           <thead>
             <tr>
-              <th>优先级</th>
+              <th>诊断分级</th>
               <th>路径前缀</th>
               <th>资产类型</th>
               <th>边缘区域</th>
@@ -563,7 +567,7 @@ export function mountCloudEgressAudit(container: HTMLElement) {
               <th class="num">回源费</th>
               <th class="num">14天可省</th>
               <th class="num">月估可省</th>
-              <th>建议治理动作</th>
+              <th>建议核查动作</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -572,7 +576,7 @@ export function mountCloudEgressAudit(container: HTMLElement) {
       </div>
       <details>
         <summary>计算口径与对账说明</summary>
-        <p>总出口流量 = sum(totalTB)，总回源流量 = sum(originTB)，加权缓存命中率 = (1 − sum(originTB) / sum(totalTB)) × 100%。CDN 边缘费 = totalTB × 160 元/TB，OSS 回源费 = originTB × 420 元/TB。对加权命中率低于 85% 的路径，假设改造后命中率提升至 85%，可减免回源流量 = originTB − totalTB × 15%，14 天可省 = 可减免回源流量 × 420 元，月估可省 = 14 天可省 × (30 / 14)。本例数据为模拟 FinOps 账单样本，用于演示归因方法。</p>
+        <p>总出口流量 = sum(totalTB)，总回源流量 = sum(originTB)，加权缓存命中率 = (1 − sum(originTB) / sum(totalTB)) × 100%。CDN 边缘费 = totalTB × 160 元/TB，OSS 回源费 = originTB × 420 元/TB。对加权命中率低于 85% 的未达标路径，假设提升至 85% 后可减免回源流量 = originTB − totalTB × 15%，14 天可省 = 可减免回源流量 × 420 元，月估可省 = 14 天可省 × (30 / 14)；其中 14 天回源费 ≥ ¥10,000 者列为「优先改造」，低于 ¥10,000 者列为「低命中观察」。本例各区域采用统一模拟单价，用于定位回源异常时段、识别高回源费占比区域和估算节省潜力，单凭流量与费用账单不能直接判断区域单价异常或缓存配置失效。</p>
       </details>
     </section>
   </main>`;
@@ -608,7 +612,7 @@ export function mountCloudEgressAudit(container: HTMLElement) {
           row.quadrant === '优先改造'
             ? `<span class="tag tag-p1">P${row.priorityRank} 优先改造</span>`
             : row.quadrant === '低命中观察'
-              ? `<span class="tag tag-p2">P${row.priorityRank} 低命中观察</span>`
+              ? `<span class="tag tag-p2">低命中观察</span>`
               : `<span class="tag tag-ok">${row.quadrant}</span>`;
         return `<tr>
           <td>${badge}</td>
@@ -635,7 +639,7 @@ export function mountCloudEgressAudit(container: HTMLElement) {
       <td class="num">${fmtCNY(t.originCostCNY)}</td>
       <td class="num saving">${fmtCNY(t.savings14dCNY)}</td>
       <td class="num saving">${fmtCNY(t.savingsMonthlyCNY)}</td>
-      <td>${t.breachPathCount} 条路径低于 85% SLA</td>
+      <td>${t.breachPathCount > 0 ? `${t.priorityPathCount} 条优先改造 · ${t.watchPathCount} 条低命中观察` : '全部路径达标 (>=85% SLA)'}</td>
     </tr>`;
   }
 
@@ -701,17 +705,34 @@ export function mountCloudEgressAudit(container: HTMLElement) {
     resetBtn.disabled = activeAsset === '全部';
     el('.scope-status').textContent = `当前范围：${activeAsset}（${t.pathCount} 条路径 · ${t.regionCount} 个区域）`;
 
-    const breachPaths = audit.paths.filter((p) => p.savings14dCNY > 0);
-    const topN = breachPaths.slice(0, 3);
+    const priorityPaths = audit.paths.filter((p) => p.quadrant === '优先改造');
+    const watchPaths = audit.paths.filter((p) => p.quadrant === '低命中观察');
+    const topN = priorityPaths.slice(0, 3);
     const topNSavings = topN.reduce((sum, p) => sum + p.savingsMonthlyCNY, 0);
     const topShare = t.savingsMonthlyCNY > 0 ? topNSavings / t.savingsMonthlyCNY : 0;
     const highVolHealthy = audit.paths.find((p) => p.quadrant === '体量达标');
+    const peakPrefix = `回源峰值出现在 <strong>${t.peakDay.day}</strong>（单日回源 <strong>${fmtTB(t.peakDay.originTB)}</strong>，命中率跌至 <strong>${fmtPct(t.peakDay.hitRate)}</strong>），窗口内共有 <strong>${t.breachDayCount}</strong> 天跌破 85% SLA。`;
+    const healthyNote = highVolHealthy
+      ? `注意 <code>${highVolHealthy.path}</code> 回源费虽达 ${fmtCNY(highVolHealthy.originCostCNY)}，但命中率已达 ${fmtPct(highVolHealthy.hitRate)}，属大流量正常基线，无需误判。`
+      : '';
 
-    el('.callout').innerHTML = breachPaths.length
-      ? `<strong>诊断结论：</strong>回源峰值出现在 <strong>${t.peakDay.day}</strong>（单日回源 <strong>${fmtTB(t.peakDay.originTB)}</strong>，命中率跌至 <strong>${fmtPct(t.peakDay.hitRate)}</strong>），窗口内共有 <strong>${t.breachDayCount}</strong> 天跌破 85% SLA。优先改造 Top ${topN.length} 路径（${topN.map((p) => `<code>${p.path}</code>`).join('、')}）预计月省 <strong>${fmtCNY(topNSavings)}</strong>（占当前可省总额 <strong>${fmtPct(topShare)}</strong>）。${highVolHealthy ? `注意 <code>${highVolHealthy.path}</code> 回源费虽达 ${fmtCNY(highVolHealthy.originCostCNY)}，但命中率已达 ${fmtPct(highVolHealthy.hitRate)}，属大流量正常基线，无需误判。` : ''}`
-      : `<strong>诊断结论：</strong>当前筛选范围内全部路径均已达到 85% 缓存命中率 SLA，暂无紧急回源改造项。`;
+    let calloutBody = '';
+    if (priorityPaths.length > 0) {
+      const watchNote = watchPaths.length
+        ? `；另有 <strong>${watchPaths.length}</strong> 条低命中路径（${watchPaths.map((p) => `<code>${p.path}</code>`).join('、')}）回源费低于 ¥10,000，归入待观察`
+        : '';
+      calloutBody = `${peakPrefix}优先改造 Top ${topN.length} 路径（${topN.map((p) => `<code>${p.path}</code>`).join('、')}）若达标预计月省 <strong>${fmtCNY(topNSavings)}</strong>（占未达标路径月估可省总额 <strong>${fmtPct(topShare)}</strong>）${watchNote}。${healthyNote}`;
+    } else if (watchPaths.length > 0) {
+      calloutBody = `${peakPrefix}暂无高费用优先项，<strong>${watchPaths.length}</strong> 条低命中路径（${watchPaths.map((p) => `<code>${p.path}</code>`).join('、')}）待观察，若达标预计月省 <strong>${fmtCNY(t.savingsMonthlyCNY)}</strong>。${healthyNote}`;
+    } else {
+      calloutBody = '当前筛选范围内全部路径均已达到 85% 缓存命中率 SLA，暂无高费用优先项或低命中待观察项。';
+    }
+    el('.callout').innerHTML = `<strong>诊断结论：</strong>${calloutBody}`;
 
     const slaGapPp = (t.weightedHitRate - SLA_HIT_RATE) * 100;
+    const savingsNote = t.breachPathCount > 0
+      ? `14 天可省 ${fmtCNY(t.savings14dCNY)} · ${t.priorityPathCount} 条优先 / ${t.watchPathCount} 条观察`
+      : '14 天可省 ¥0 · 全部达标';
     el('.kpis').innerHTML = [
       ['14 天总出口流量', fmtTB(t.totalTB), `CDN 边缘费 ${fmtCNY(t.edgeCostCNY)}`, ''],
       ['14 天回源流量', fmtTB(t.originTB), `回源率 ${fmtPct(t.originRatio)}（${t.breachDayCount} 天跌破 SLA）`, ''],
@@ -722,7 +743,7 @@ export function mountCloudEgressAudit(container: HTMLElement) {
         slaGapPp < 0 ? 'danger' : 'good',
       ],
       ['14 天总回源费用', fmtCNY(t.originCostCNY), `占总流量费 ${fmtPct(t.originCostShare)}`, 'danger'],
-      ['优先改造月估可省', fmtCNY(t.savingsMonthlyCNY), `14 天可省 ${fmtCNY(t.savings14dCNY)} · ${t.breachPathCount} 条待改造`, 'good'],
+      ['未达标路径月估可省', fmtCNY(t.savingsMonthlyCNY), savingsNote, 'good'],
     ]
       .map(
         ([label, val, note, cls]) =>

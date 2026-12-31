@@ -4,6 +4,7 @@ import { isNumber, mix, reduce } from '@antv/util';
 import { Point, ShapeStyle } from '../../../types';
 import { transform } from '../../../utils/matrix';
 import { CustomInfo, LiquidOptions } from '../types';
+import { shouldDrawWave } from '../utils';
 
 const DURATION = 5000;
 
@@ -389,7 +390,7 @@ registerShape('interval', 'liquid-fill-gauge', {
     const cy = 0.5;
 
     const { customInfo } = cfg;
-    const { percent, radius: radio, shape, shapeStyle, background, animation } = customInfo as CustomInfo;
+    const { radius: radio, shape, shapeStyle, background, animation } = customInfo as CustomInfo;
     const outline: LiquidOptions['outline'] = customInfo.outline;
     const wave: LiquidOptions['wave'] = customInfo.wave;
     const { border, distance } = outline;
@@ -428,8 +429,7 @@ registerShape('interval', 'liquid-fill-gauge', {
       });
     }
 
-    // 比例大于 0 时才绘制水波
-    if (percent > 0) {
+    if (shouldDrawWave(cfg.data.percent)) {
       // 2. 绘制一个波
       const waves = container.addGroup({
         name: 'waves',

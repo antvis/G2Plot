@@ -34,9 +34,38 @@ describe('core', () => {
       autoFit: false,
     });
 
-    // expect(line.container.getAttribute('size-sensor-id')).toBeNull();
+    expect(line.container.getAttribute('size-sensor-id')).toBeNull();
     expect(line.chart.width).toBe(400);
 
+    line.destroy();
+  });
+
+  it('switches between fixed and container sizes on update', () => {
+    const container = createDiv();
+    container.style.width = '520px';
+    container.style.height = '360px';
+    const line = new Line(container, {
+      autoFit: false,
+      width: 400,
+      height: 300,
+      data: partySupport.filter((o) => o.type === 'FF'),
+      xField: 'date',
+      yField: 'value',
+      animation: false,
+    });
+    line.render();
+
+    line.update({ autoFit: true });
+    expect(line.chart.width).toBe(520);
+    expect(line.chart.height).toBe(360);
+
+    line.update({ autoFit: false });
+    expect(line.chart.width).toBe(400);
+    expect(line.chart.height).toBe(300);
+
+    container.style.width = '600px';
+    line.update({ autoFit: true });
+    expect(line.chart.width).toBe(600);
     line.destroy();
   });
 

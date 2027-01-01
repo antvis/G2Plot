@@ -171,8 +171,21 @@ export abstract class Plot<O extends PickOptions> extends EE {
    * @param options
    */
   public update(options: Partial<O>) {
+    const wasAutoFit = this.options.autoFit !== false;
     this.updateOption(options);
     this.render();
+
+    const { autoFit = true, width, height } = this.options;
+    if (autoFit !== wasAutoFit) {
+      if (autoFit) {
+        // 容器尺寸未变时，已存在的 size-sensor 不会触发回调
+        this.triggerResize();
+      } else {
+        this.unbindSizeSensor();
+        const size = this.getChartSize(width, height);
+        this.changeSize(size.width, size.height);
+      }
+    }
   }
 
   /**
